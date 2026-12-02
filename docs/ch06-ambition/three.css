@@ -43,3 +43,15 @@ body,html{background:#ece3cf}.masthead,.story-footer{border-color:#b5a58b}
 @media(max-width:780px){#passage-controls button{font-size:12px;padding:5px 8px}}
 
 #scene-curtain{position:fixed;inset:0;z-index:100;background:#000;opacity:0;touch-action:none}
+
+#scene-curtain{background:transparent;overflow:hidden}
+.travel-film{display:block}.travel-icon{display:none}
+[data-travel="walk"] [data-icon="walk"],[data-travel="car"] [data-icon="car"],[data-travel="plane"] [data-icon="plane"]{display:inline}
+.travel-motion{animation:travel-across 2.55s ease-in-out both}
+.stride-front,.stride-back{transform-origin:18px 32px;animation:walking-stride .62s ease-in-out infinite alternate}
+.stride-back{animation-direction:alternate-reverse}
+.arm-swing{transform-origin:21px 19px;animation:walking-arm .62s ease-in-out infinite alternate}
+@keyframes walking-stride{from{transform:rotate(-18deg)}to{transform:rotate(19deg)}}
+@keyframes walking-arm{from{transform:rotate(12deg)}to{transform:rotate(-20deg)}}
+@keyframes travel-across{from{transform:translateX(-42px)}to{transform:translateX(42px)}}
+@media(prefers-reduced-motion:reduce){.travel-motion,.stride-front,.stride-back,.arm-swing{animation:none}}

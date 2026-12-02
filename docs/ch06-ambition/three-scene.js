@@ -486,6 +486,8 @@ async function go(n){
  if(changingScene||n===sceneIndex)return;
  changingScene=true;
  const curtain=$('#scene-curtain'),experience=$('.experience');
+ // Destination scenes determine which silhouette accompanies the cut.
+ curtain.dataset.travel=({2:'car',4:'car',5:'plane',7:'plane'})[n]||'walk';
  curtain.style.opacity='0';curtain.hidden=false;experience.inert=true;
  try{
   await fadeScreen(curtain,0,1,reducedMotion.matches?180:950);
