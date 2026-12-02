@@ -63,7 +63,7 @@
     <dialog id="activity-dialog" aria-labelledby="activity-title"><button type="button" id="activity-close" aria-label="返回场景">×</button><div id="activity-body"></div></dialog>
     <dialog id="archive-dialog"><button class="close" aria-label="关闭">×</button><span class="micro-label">FIELD NOTES · 06</span><h2 id="dialog-title">章节现场笔记</h2><div id="dialog-body"></div></dialog>
   </main>
-  <link rel="stylesheet" href="./three.css">
+  <link rel="stylesheet" href="./three.css?v=scene-fade-2">
   <script>
     const showSceneError = (message) => {
       const panel = document.querySelector('#loading');
@@ -76,6 +76,6 @@
     window.addEventListener('error', event => showSceneError(event.message), true);
     window.addEventListener('unhandledrejection', event => showSceneError(String(event.reason)), true);
   </script>
-  <script type="module" src="./three-scene.js"></script>
+  <script type="module" src="./three-scene.js?v=scene-fade-2"></script>
 </body>
 </html>

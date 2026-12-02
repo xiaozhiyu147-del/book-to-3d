@@ -469,24 +469,33 @@ canvas.addEventListener('pointerdown',e=>{if(presentation||sceneIndex!==3||!game
 canvas.addEventListener('pointermove',e=>{if(dragState){if(Math.abs(e.clientX-dragState.x)>3)dragState.dragged=true;movePaddle(e)}});
 canvas.addEventListener('pointerup',()=>{if(dragState)setTimeout(()=>dragState=null,20)});
 function movePaddle(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;game.paddle=Math.max(.11,Math.min(.89,(x-.29)/.42))}
-document.addEventListener('keydown',e=>{if(changingScene||$('#activity-dialog').open)return;if(e.target.matches('textarea,input')&&e.key!=='Escape')return;if(e.key==='Escape')closeCard();if(sceneIndex===3&&game?.manual){if(e.key==='ArrowLeft'||e.key==='a')game.paddle=Math.max(.11,game.paddle-.045);if(e.key==='ArrowRight'||e.key==='d')game.paddle=Math.min(.89,game.paddle+.045)}if(e.altKey&&e.key==='ArrowRight')liftPassage();if(e.altKey&&e.key==='ArrowLeft')advance(-1)});
+document.addEventListener('keydown',e=>{if(changingScene||$('#activity-dialog').open)return;if(e.target.matches('textarea,input')&&e.key!=='Escape')return;if(e.key==='Escape')closeCard();if(sceneIndex===3&&game?.manual){if(e.key==='ArrowLeft'||e.key==='a')game.paddle=Math.max(.11,game.paddle-.045);if(e.key==='ArrowRight'||e.key==='d')game.paddle=Math.min(.89,game.paddle+.045)}if(e.altKey&&e.key==='ArrowRight')advance(1);if(e.altKey&&e.key==='ArrowLeft')advance(-1)});
 let changingScene=false;
+const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+async function fadeScreen(curtain,from,to,duration){
+ let previous=await nextPaint(),elapsed=0;
+ while(elapsed<duration){
+  const now=await nextPaint();
+  // Keep intermediate shades visible even when rendering a heavy scene takes longer than a frame.
+  elapsed+=Math.min(now-previous,80);previous=now;
+  const t=Math.min(1,elapsed/duration);
+  curtain.style.opacity=String(from+(to-from)*t*t*(3-2*t));
+ }
+}
 async function go(n){
  if(changingScene||n===sceneIndex)return;
- if(reducedMotion.matches){drawScene(n);return}
  changingScene=true;
  const curtain=$('#scene-curtain'),experience=$('.experience');
- curtain.hidden=false;experience.inert=true;
- let fade;
+ curtain.style.opacity='0';curtain.hidden=false;experience.inert=true;
  try{
-  fade=curtain.animate([{opacity:0},{opacity:1}],{duration:580,easing:'ease-in-out',fill:'forwards'});
-  await fade.finished;
+  await fadeScreen(curtain,0,1,reducedMotion.matches?180:950);
+  // Allow the opaque frame to be painted before rebuilding the scene.
+  await nextPaint();await nextPaint();
   drawScene(n);world.updateMatrixWorld(true);renderer.render(world,camera);
-  curtain.style.opacity='1';fade.cancel();
-  fade=curtain.animate([{opacity:1},{opacity:0}],{duration:720,easing:'ease-in-out',fill:'forwards'});
-  await fade.finished;
+  await new Promise(resolve=>setTimeout(resolve,reducedMotion.matches?80:260));
+  await fadeScreen(curtain,1,0,reducedMotion.matches?220:1150);
  }finally{
-  curtain.hidden=true;fade?.cancel();curtain.style.opacity='';experience.inert=false;changingScene=false;
+  curtain.hidden=true;curtain.style.opacity='';experience.inert=false;changingScene=false;
  }
 }
 function advance(step){const pos=route.indexOf(sceneIndex);go(route[Math.max(0,pos+step)%route.length])}
@@ -500,7 +509,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#passage-back')){closeCard();$('#passage').hidden=false;$('#passage').focus({preventScroll:true});return}
  const visit=e.target.closest('[data-visit]');if(visit){go(Number(visit.dataset.visit));return}const nav=e.target.closest('button.nav-item[data-scene]');if(nav){go(Number(nav.dataset.scene));return}
  const hs=e.target.closest('.hotspot');if(hs){card(hs.dataset.object);return}
- if(e.target.closest('#next')){liftPassage();return}if(e.target.closest('#prev')){advance(-1);return}
+ if(e.target.closest('#next')){advance(1);return}if(e.target.closest('#prev')){advance(-1);return}
  if(e.target.closest('.close')){closeCard();return}if(e.target.id==='return-wide'){closeCard();return}
  if(e.target.id==='chess-reset'){resetChess();return}if(e.target.id==='train'){gameTrain();return}if(e.target.id==='takeover'){if(game){game.running=false;game.manual=true;$('#train').textContent='继续训练';$('#takeover').classList.add('selected');$('#learning-status').textContent='你已接管挡板：拖动场景或用左右方向键。碰砖与漏球会即时改变结果。'}return}if(e.target.id==='game-reset'){gameReset();return}
  if(e.target.id==='chalk-write'){const input=$('#chalk-input');if(input?.value.trim()){writeChalk(input.value);input.value='';$('#learning-status').textContent='你的文字正在逐笔写到场景中的黑板上。'}return}
