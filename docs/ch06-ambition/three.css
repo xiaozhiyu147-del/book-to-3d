@@ -59,7 +59,7 @@ body,html{background:#ece3cf}.masthead,.story-footer{border-color:#b5a58b}
 [data-travel="archive-bot"] [data-icon="archive-bot"]{display:inline}
 .bot-carriage{animation:archive-hitch 2.55s linear both}
 .bot-leg-a,.bot-leg-b{animation:archive-step .43s ease-in-out infinite alternate}
-.bot-leg-a{transform-origin:23px 42px}.bot-leg-b{transform-origin:46px 42px;animation-direction:alternate-reverse}
-@keyframes archive-step{from{transform:rotate(-15deg)}to{transform:rotate(16deg)}}
+.bot-leg-a{transform-origin:28px 36px}.bot-leg-b{transform-origin:39px 36px;animation-direction:alternate-reverse}
+@keyframes archive-step{from{transform:rotate(-6deg)}to{transform:rotate(7deg)}}
 @keyframes archive-hitch{0%,42%,49%,100%{transform:translate(0,0)}43%,46%{transform:translate(-3px,1px)}47%,48%{transform:translate(2px,-1px)}}
 @media(prefers-reduced-motion:reduce){.bot-carriage,.bot-leg-a,.bot-leg-b{animation:none}}
