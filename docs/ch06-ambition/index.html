@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171a1b">
+  <meta name="description" content="《Genius Makers》第六章 AMBITION：一段关于雄心、游戏与人工智能的互动现场。">
+  <title>AMBITION — Genius Makers · 第六章</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="experience">
+    <header class="masthead">
+      <a class="brand" href="#start" aria-label="回到章节开场"><span class="brand-mark">GM</span><span class="brand-rule"></span><span class="brand-name">GENIUS<br>MAKERS</span></a>
+      <div class="edition"><span>现场重建</span><span class="edition-dot"></span><span>第六章</span><b>AMBITION</b></div>
+    </header>
+
+    <div class="layout">
+      <aside class="chapter-rail" aria-label="故事章节导航">
+        <div class="rail-intro"><span class="micro-label">PART ONE</span><h2>一种<br>新机器</h2><p>从一个大胆的目标，到一次改变公司命运的演示。</p></div>
+        <div class="rail-track"><span id="rail-progress"></span></div>
+        <nav class="scene-nav" aria-label="第六章故事场景">
+          <button class="nav-item active" data-scene="0"><span class="nav-index">01</span><span class="nav-copy"><b>把目标放大</b><small>南太平洋 · 战略会议</small></span><i></i></button>
+          <button class="nav-item" data-scene="1"><span class="nav-index">02</span><span class="nav-copy"><b>两种兴趣交汇</b><small>游戏设计 · 脑科学</small></span><i></i></button>
+          <button class="nav-item" data-scene="2"><span class="nav-index">03</span><span class="nav-copy"><b>先从棋局谈起</b><small>Peter Thiel 的家</small></span><i></i></button>
+          <button class="nav-item" data-scene="3"><span class="nav-index">04</span><span class="nav-copy"><b>让机器学会游戏</b><small>伦敦 · Breakout</small></span><i></i></button>
+          <button class="nav-item" data-scene="4"><span class="nav-index">05</span><span class="nav-copy"><b>雄心遇见现实</b><small>罗素广场 · 收购考察</small></span><i></i></button>
+        </nav>
+        <div class="rail-foot"><span class="rail-line"></span><span>叙事依据：第六章 · pp. 86–99</span></div>
+      </aside>
+
+      <section class="story" id="start">
+        <div class="stage-shell">
+          <div id="stage" class="stage" aria-label="第六章互动三维现场">
+            <canvas id="world" aria-label="Three.js 互动三维场景"></canvas>
+            <div class="stage-wash"></div><div class="stage-grain"></div>
+            <div class="scene-stamp"><span id="scene-num">01 / 05</span><span class="stamp-rule"></span><span id="scene-year">2013 · 战略会议</span></div>
+            <div class="scene-coordinate" id="scene-coordinate">深度学习 · 招募决策</div>
+            <div class="focus-reticle" aria-hidden="true"><span></span></div>
+            
+            <button class="hotspot hs-a" data-object="primary" aria-label="查看场景重点"><span>＋</span></button>
+            <button class="hotspot hs-b" data-object="secondary" aria-label="查看第二个场景重点"><span>＋</span></button>
+            
+            <button id="passage" type="button" hidden></button>
+            <form id="board-form"><input id="board-text" aria-label="写到黑板的文字" maxlength="120" placeholder="在板上拖动，或在这里打字"><button type="submit">写上去</button><button id="leave-board" type="button">返回现场</button></form>
+            <section id="spoken" aria-label="现场对话" hidden><div aria-live="polite"><small id="speaker"></small><p id="spoken-line"></p></div><button id="reply" type="button">听下一句</button></section>
+            <div class="interaction-hint" id="interaction-hint"><span class="hint-dot"></span><span>选择人物或场景中的标记</span><kbd>ESC</kbd></div>
+            <div class="loading" id="loading"><span class="loading-mark">GM</span><span>正在布置现场</span><i></i></div>
+          </div>
+          <div id="activity-slot"></div><div class="story-notes"><div class="caption" id="caption"><div class="caption-overline"><span id="eyebrow">一个决定</span><span class="caption-origin">章节改述</span></div><h1 id="title">“那就真正做大。”</h1><p id="narrative">Larry Page 把深度学习列为优先事项。Alan Eustace 看到了机会，也承担了把人才聚拢起来的任务。</p><div class="caption-foot"><span id="attribution">依据第六章叙述改编</span><span class="scroll-cue">点亮的物件可以查看 <i>＋</i></span></div></div><aside id="object-card" class="object-card" hidden aria-live="polite"><button class="close" aria-label="关闭物件说明">×</button><div class="card-overline"><span id="card-label">现场注释</span><span class="card-rule"></span></div><h2 id="card-title"></h2><p id="card-copy"></p><div id="card-action"></div></aside></div><div class="stage-caption"><span id="stage-caption-left">档案现场 · 以正文为据的空间重建</span><span id="stage-caption-right">场景装饰与互动为体验改编</span></div>
+        </div>
+
+        <footer class="story-footer">
+          <div class="progress-copy"><span class="micro-label">这一章</span><b id="progress-label">01 — 雄心的起点</b></div>
+          <div class="progress-track"><span id="progress-fill"></span></div>
+          <div class="story-controls"><button id="prev" class="step-button" aria-label="上一幕" disabled>←</button><button id="next" class="next-button"><span>继续故事</span><b>→</b></button></div>
+        </footer>
+      </section>
+    </div>
+    <dialog id="activity-dialog" aria-labelledby="activity-title"><button type="button" id="activity-close" aria-label="返回场景">×</button><div id="activity-body"></div></dialog>
+    <dialog id="archive-dialog"><button class="close" aria-label="关闭">×</button><span class="micro-label">FIELD NOTES · 06</span><h2 id="dialog-title">章节现场笔记</h2><div id="dialog-body"></div></dialog>
+  </main>
+  <link rel="stylesheet" href="./three.css">
+  <script>
+    const showSceneError = (message) => {
+      const panel = document.querySelector('#loading');
+      if (!panel) return;
+      panel.classList.remove('loaded');
+      panel.classList.add('error');
+      panel.querySelector('span:nth-child(2)').textContent = `现场加载失败：${message || '请刷新页面后重试'}`;
+      panel.querySelector('i').hidden = true;
+    };
+    window.addEventListener('error', event => showSceneError(event.message), true);
+    window.addEventListener('unhandledrejection', event => showSceneError(String(event.reason)), true);
+  </script>
+  <script type="module" src="./three-scene.js"></script>
+</body>
+</html>

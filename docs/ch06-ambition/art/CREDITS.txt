@@ -1,0 +1,4 @@
+Head, hand and eye geometry adapted from MakeHuman hm08.
+CC0 1.0 Universal. Copyright 2020 Data Collection AB, Joel Palmius and Jonas Hauquier.
+Source: https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj
+License: https://creativecommons.org/publicdomain/zero/1.0/
