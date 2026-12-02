@@ -41,3 +41,5 @@ body,html{background:#ece3cf}.masthead,.story-footer{border-color:#b5a58b}
 #passage-controls #passage-forward{background:#473c2c;color:#fff2d5}#passage-controls button:disabled{opacity:.65;cursor:default}
 .presenting .interaction-hint,.presenting .scene-coordinate,.presenting .scene-stamp{display:none}
 @media(max-width:780px){#passage-controls button{font-size:12px;padding:5px 8px}}
+
+#scene-curtain{position:fixed;inset:0;z-index:100;background:#000;opacity:0;touch-action:none}
