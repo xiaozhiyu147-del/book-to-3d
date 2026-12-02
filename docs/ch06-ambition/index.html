@@ -30,25 +30,6 @@
                     </g>
                   </g>
                 </g>
-                <g class="travel-icon" data-icon="archive-bot">
-                  <g transform="translate(-2 -4)">
-                    <g class="bot-carriage">
-                      <path fill-rule="evenodd" d="m38 9 23-4 6 3-1 7-25 5-5-4zm5 3 1 3 15-3v-3z"/>
-                      <path d="m39 17 5 1-4 8-6-1z"/>
-                      <path fill-rule="evenodd" d="m22 18 13 1 9 7-3 10-15 3-9-8 1-8zm2 6-1 5 4 3 3-2-1-4zm9 2-2 7 4-1 3-5z"/>
-                      <path d="m20 21-8 4-6 12 3 2 8-10 7-2zm-14 15-5 5 1 5 3 1-1-5 3-2 2 4 2-1-1-6z"/>
-                      <path d="m41 25 10 9 14 5-1 3-17-4-10-9zm23 13 8 1 3 5-2 3-1-5-5-1 1 5-3-2z"/>
-                    </g>
-                    <g class="bot-leg-a">
-                      <path d="m26 34 7 2-8 9-12 3 1-5zM13 45l5 1-7 11 1 4-5-1 1-7zM9 57l5 2-1 3H0l1-2z"/>
-                      <circle cx="14" cy="46" r="3" fill="#fff"/><circle cx="14" cy="46" r="1.6"/>
-                    </g>
-                    <g class="bot-leg-b">
-                      <path d="m37 33 7 1 12 9 8-1 2 5-12 3-19-11zm27 11 5 1 3 9 6 5-3 3-8-5zM71 57l6 1 7 4H70z"/>
-                      <circle cx="65" cy="46" r="3" fill="#fff"/><circle cx="65" cy="46" r="1.6"/>
-                    </g>
-                  </g>
-                </g>
                 <g class="travel-icon" data-icon="car">
                   <path fill-rule="evenodd" d="M4 32l7-2 9-12q2-3 7-3h19q4 0 8 4l8 10 9 3q5 1 5 6v5h-6a9 9 0 0 0-18 0H29a9 9 0 0 0-18 0H4q-3 0-3-3v-5q0-3 3-3zm12-3h16V19h-6q-2 0-4 2zm20 0h20l-7-8-5-2h-8z"/>
                   <circle cx="20" cy="43" r="5" fill="none" stroke="#000" stroke-width="4"/>
@@ -116,7 +97,7 @@
     <dialog id="activity-dialog" aria-labelledby="activity-title"><button type="button" id="activity-close" aria-label="返回场景">×</button><div id="activity-body"></div></dialog>
     <dialog id="archive-dialog"><button class="close" aria-label="关闭">×</button><span class="micro-label">FIELD NOTES · 06</span><h2 id="dialog-title">章节现场笔记</h2><div id="dialog-body"></div></dialog>
   </main>
-  <link rel="stylesheet" href="./three.css?v=archive-return-2">
+  <link rel="stylesheet" href="./three.css?v=travel-return-3">
   <script>
     const showSceneError = (message) => {
       const panel = document.querySelector('#loading');
@@ -129,6 +110,6 @@
     window.addEventListener('error', event => showSceneError(event.message), true);
     window.addEventListener('unhandledrejection', event => showSceneError(String(event.reason)), true);
   </script>
-  <script type="module" src="./three-scene.js?v=archive-return-2"></script>
+  <script type="module" src="./three-scene.js?v=travel-return-3"></script>
 </body>
 </html>
