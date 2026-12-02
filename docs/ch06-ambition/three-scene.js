@@ -118,7 +118,41 @@ function placePassage(){
  exitPaper=file.userData.paper;
  const button=$('#passage');button.hidden=false;button.textContent=title+' · '+action;
 }
+let presentation=null;
+const passageControls=$('#passage-controls'),continuePassage=$('#passage-forward');
+function liftPassage(){
+ if(presentation){if(presentation.ready)advance(1);return}
+ if(detailOpen&&homeShot){closeCard();camera.position.copy(homeShot.p);camera.lookAt(homeShot.look)}
+ const file=exitPaper.parent;
+ presentation={file,origin:file.position.clone(),rotation:file.quaternion.clone(),started:performance.now(),
+   duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:900,ready:false};
+ shotTarget=null;shotLook=null;detailOpen=true;cardReturn='passage';focusActor=null;
+ stage.classList.add('presenting');$('.hs-a').hidden=true;$('.hs-b').hidden=true;$('#passage').hidden=true;
+ continuePassage.textContent=passages[sceneIndex][1]+' →';continuePassage.disabled=true;
+ passageControls.hidden=false;updatePresentation();
+}
+function updatePresentation(){
+ if(!presentation)return;
+ const {file,origin,rotation,started,duration}=presentation;
+ const u=duration?Math.min(1,(performance.now()-started)/duration):1;
+ const eased=u*u*(3-2*u);
+ // Raise the actual folder from its place on the table, then turn the print toward the viewer.
+ const {width,height}=exitPaper.geometry.parameters;
+ const distance=Math.max(height/.72,width/(camera.aspect*.82))/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)));
+ const target=camera.localToWorld(new T.Vector3(0,height*.065,-distance));
+ file.parent.worldToLocal(target);
+ const faceRotation=camera.quaternion.clone().multiply(exitPaper.quaternion.clone().invert());
+ file.position.lerpVectors(origin,target,eased);file.position.y+=.65*Math.sin(Math.PI*eased);
+ file.quaternion.slerpQuaternions(rotation,faceRotation,eased);
+ if(u===1&&!presentation.ready){presentation.ready=true;continuePassage.disabled=false}
+}
+function putPassageBack(){
+ if(!presentation)return;
+ const {file,origin,rotation}=presentation;file.position.copy(origin);file.quaternion.copy(rotation);
+ presentation=null;passageControls.hidden=true;stage.classList.remove('presenting');
+}
 function resetInsert(){
+ putPassageBack();
  stage.classList.remove('chalk-mode'); chalkPointer=null;
  for(const actor of characters.values()){actor.nameTag.visible=true;}
  reading=null;talk=null;camera.up.set(0,1,0);$('#spoken').hidden=true;stage.classList.remove('insert');
@@ -272,7 +306,7 @@ function setupRenderer(){
  world=new T.Scene();world.background=new T.Color('#ad9d83');world.fog=new T.Fog('#333a39',18,34);camera=new T.PerspectiveCamera(38,1,.1,100);world.add(new T.HemisphereLight('#d8d9cf','#292d2b',1.45));const key=new T.DirectionalLight('#f0dfc2',2.55);key.position.set(-6,10,7);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-12;key.shadow.camera.right=12;key.shadow.camera.top=12;key.shadow.camera.bottom=-12;world.add(key);const fill=new T.DirectionalLight('#aebbb7',.75);fill.position.set(5,4,-5);world.add(fill);
  resize();window.addEventListener('resize',resize);drawScene(0);renderer.setAnimationLoop(frame);$('#loading').classList.add('loaded');
 }
-function resize(){if(!renderer)return;const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=Math.max(.5,r.width/r.height);camera.updateProjectionMatrix();if(reading)readPaper(camera,reading,camera.aspect);else if(detailOpen&&cardReturn==='blackboard')faceBoard()}
+function resize(){if(!renderer)return;const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=Math.max(.5,r.width/r.height);camera.updateProjectionMatrix();if(presentation)updatePresentation();else if(reading)readPaper(camera,reading,camera.aspect);else if(detailOpen&&cardReturn==='blackboard')faceBoard()}
 function drawScene(index){sceneIndex=index;resetInsert();paperCopies.clear();straps=[];handwritingSheet=null;clearRoom();characters.clear();focusActor=null;detailOpen=false;shotTarget=null;shotLook=null;homeShot=null;document.body.dataset.scene=String(index);const build=[strategyScene,bridgeScene,chessScene,breakoutScene,officeScene,outboundScene,summitScene,returnScene][index];build();placePassage();$('#activity-slot').innerHTML=index===5?'<button class="activity-launch" data-inspect="harness">试扣机舱固定带 ↗</button>':index===3?'<button class="activity-launch" data-inspect="blackboard">在黑板上写字 ↗</button>':index===4?'<button class="activity-launch" data-inspect="blackboard">在黑板上写字 ↗</button> <button class="activity-launch" data-inspect="handwriting">试用 Graves 的手写演示板 ↗</button>':'';if(homeShot){camera.position.copy(homeShot.p);camera.lookAt(homeShot.look)}const leads=[['eustace','page'],['hassabis','legg'],['hassabis','thiel'],['mnih'],['hassabis','hinton'],['hinton','eustace'],['legg'],['hinton']][index];characters.forEach((c,id)=>{if(c.badge)c.badge.visible=leads.includes(id)});updateText();document.querySelectorAll('.nav-item').forEach((b,i)=>b.classList.toggle('active',Number(b.dataset.scene)===index));$('#object-card').hidden=true;$('#caption').hidden=false;$('.hs-a').dataset.object=scenes[index].primary;$('.hs-b').dataset.object=scenes[index].secondary;$('.hs-a').hidden=false;$('.hs-b').hidden=false;$('#interaction-hint').innerHTML=`<span class="hint-dot"></span><span>${scenes[index].hint}</span><kbd>ESC</kbd>`;}
 function updateText(){const s=scenes[sceneIndex],number=route.indexOf(sceneIndex)+1;$('#scene-num').textContent=`0${number} / 08`;$('#scene-year').textContent=s.year;$('#scene-coordinate').textContent=s.place;$('#eyebrow').textContent=s.eyebrow;$('#title').textContent=s.title;$('#narrative').textContent=s.text;$('#progress-label').textContent=String(number).padStart(2,'0')+' — '+s.progress.split(' — ').pop();$('#progress-fill').style.width=`${number*100/route.length}%`;$('#rail-progress').style.height=`${number*100/route.length}%`;$('#attribution').textContent='依据第六章叙述改编 · 场景装饰为体验重建';$('#prev').disabled=sceneIndex===0;$('#next').querySelector('span').textContent=sceneIndex===7?'回到开场':'继续故事';}
 function renderAction(id){
@@ -292,7 +326,7 @@ function renderAction(id){
  if(id==='thiel')return `<div class="quote-block"><span>PETER THIEL · 听完提案后</span><blockquote>“This might be a bit much.”</blockquote><p>“这可能有点太过了。”</p></div>`;
  return '';
 }
-function card(id,sheet=null){if(id==='passage'){advance(1);return}resetInsert();const info=objectInfo[id]||['现场注释','这件物品帮助还原章节中的处境。','依据正文改述'];$('#card-label').textContent=info[2];$('#card-title').textContent=info[0];$('#card-copy').textContent=sceneCopy(id,info[1]);$('#card-action').innerHTML=renderAction(id);$('#object-card').hidden=false;$('#caption').hidden=true;$('.hs-a').hidden=true;$('.hs-b').hidden=true;detailOpen=true;cardReturn=id;focusActor=null;
+function card(id,sheet=null){if(id==='passage'){liftPassage();return}resetInsert();const info=objectInfo[id]||['现场注释','这件物品帮助还原章节中的处境。','依据正文改述'];$('#card-label').textContent=info[2];$('#card-title').textContent=info[0];$('#card-copy').textContent=sceneCopy(id,info[1]);$('#card-action').innerHTML=renderAction(id);$('#object-card').hidden=false;$('#caption').hidden=true;$('.hs-a').hidden=true;$('.hs-b').hidden=true;detailOpen=true;cardReturn=id;focusActor=null;
  const leaf=sheet||paperCopies.get(id);if(leaf){reading=leaf;shotTarget=null;stage.classList.add('insert');readPaper(camera,leaf,camera.aspect);return}
  const c=characters.get(id);if(c){converse(id);return;}
  else if(id==='board'){chessUpdateStatus();chessMovesList();setShot([0,7,1.4],[0,1.1,-.29]);}
@@ -306,7 +340,7 @@ function card(id,sheet=null){if(id==='passage'){advance(1);return}resetInsert();
  else if(id==='notes'||id==='bridge'){setShot([3.8,4.1,4.8],[0,1.4,0]);}
 }
 function closeCard(){resetInsert();cardReturn=null;detailOpen=false;focusActor=null;const leads=[['eustace','page'],['hassabis','legg'],['hassabis','thiel'],['mnih'],['hassabis','hinton'],['hinton','eustace'],['legg'],['hinton']][sceneIndex];characters.forEach((c,id)=>{if(c.badge)c.badge.visible=leads.includes(id)});$('#object-card').hidden=true;$('#caption').hidden=false;$('.hs-a').hidden=false;$('.hs-b').hidden=false;if(homeShot)setShot(homeShot.p.toArray(),homeShot.look.toArray(),.65)}
-function raycast(e){if(reading||talk||stage.classList.contains('chalk-mode'))return;const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(rayTargets,true);let o=null;for(const hit of hits){let candidate=hit.object;while(candidate&&!candidate.userData.object&&!candidate.userData.chess&&!candidate.userData.chessSquare)candidate=candidate.parent;if(candidate?.userData.chess&&!candidate.userData.chess.group.visible)continue;if(candidate){o=candidate;break}}if(!o)return;
+function raycast(e){if(reading||talk||stage.classList.contains('chalk-mode'))return;const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(pointer,camera);if(presentation){if(presentation.ready&&ray.intersectObject(presentation.file,true).length)advance(1);return}const hits=ray.intersectObjects(rayTargets,true);let o=null;for(const hit of hits){let candidate=hit.object;while(candidate&&!candidate.userData.object&&!candidate.userData.chess&&!candidate.userData.chessSquare)candidate=candidate.parent;if(candidate?.userData.chess&&!candidate.userData.chess.group.visible)continue;if(candidate){o=candidate;break}}if(!o)return;
  if(o.userData.chess||o.userData.chessSquare){if(sceneIndex!==2)return;const p=o.userData.chess;if(!detailOpen||cardReturn!=='board'){card('board');return}chessClick(p||null,o.userData.chessSquare||null);return}
  if(cardReturn==='harness'&&detailOpen&&o.userData.strapIndex!==undefined){fasten(o.userData.strapIndex);return}
  const id=o.userData.object;if(id)card(id,o.userData.sheet);
@@ -379,7 +413,7 @@ function alignMarkers(){
  }
 }
 
-function frame(){if(!renderer)return;const dt=Math.min(clock.getDelta(),.05);if(shotTarget){const k=1-Math.exp(-dt*4.2);camera.position.lerp(shotTarget.p,k);if(shotLook)camera.lookAt(shotLook.p);if(camera.position.distanceTo(shotTarget.p)<.025){camera.position.copy(shotTarget.p);if(shotLook)camera.lookAt(shotLook.p);shotTarget=null}}
+function frame(){if(!renderer)return;if(presentation&&!presentation.ready)updatePresentation();const dt=Math.min(clock.getDelta(),.05);if(shotTarget){const k=1-Math.exp(-dt*4.2);camera.position.lerp(shotTarget.p,k);if(shotLook)camera.lookAt(shotLook.p);if(camera.position.distanceTo(shotTarget.p)<.025){camera.position.copy(shotTarget.p);if(shotLook)camera.lookAt(shotLook.p);shotTarget=null}}
  if(sceneIndex===3)gameTick(dt);if(chalk)paintChalk(dt);if(sceneIndex===4&&entered&&liftDoors.length){liftDoors[0].position.x=Math.max(-6.14,liftDoors[0].position.x-dt*1.15);liftDoors[1].position.x=Math.min(-2.67,liftDoors[1].position.x+dt*1.15)}animateCharacters(dt);renderer.render(world,camera);alignMarkers()}
 
 
@@ -421,11 +455,11 @@ canvas.addEventListener('pointermove',event=>{
 for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,()=>{orbitStart=null});
 
 canvas.addEventListener('click',e=>{if(suppressPick){suppressPick=false;return}if(dragState?.dragged){dragState=null;return}raycast(e)});
-canvas.addEventListener('pointerdown',e=>{if(sceneIndex!==3||!game?.manual||stage.classList.contains('chalk-mode'))return;dragState={x:e.clientX,y:e.clientY,dragged:false};canvas.setPointerCapture(e.pointerId);movePaddle(e)});
+canvas.addEventListener('pointerdown',e=>{if(presentation||sceneIndex!==3||!game?.manual||stage.classList.contains('chalk-mode'))return;dragState={x:e.clientX,y:e.clientY,dragged:false};canvas.setPointerCapture(e.pointerId);movePaddle(e)});
 canvas.addEventListener('pointermove',e=>{if(dragState){if(Math.abs(e.clientX-dragState.x)>3)dragState.dragged=true;movePaddle(e)}});
 canvas.addEventListener('pointerup',()=>{if(dragState)setTimeout(()=>dragState=null,20)});
 function movePaddle(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;game.paddle=Math.max(.11,Math.min(.89,(x-.29)/.42))}
-document.addEventListener('keydown',e=>{if($('#activity-dialog').open)return;if(e.target.matches('textarea,input')&&e.key!=='Escape')return;if(e.key==='Escape')closeCard();if(sceneIndex===3&&game?.manual){if(e.key==='ArrowLeft'||e.key==='a')game.paddle=Math.max(.11,game.paddle-.045);if(e.key==='ArrowRight'||e.key==='d')game.paddle=Math.min(.89,game.paddle+.045)}if(e.altKey&&e.key==='ArrowRight')advance(1);if(e.altKey&&e.key==='ArrowLeft')advance(-1)});
+document.addEventListener('keydown',e=>{if($('#activity-dialog').open)return;if(e.target.matches('textarea,input')&&e.key!=='Escape')return;if(e.key==='Escape')closeCard();if(sceneIndex===3&&game?.manual){if(e.key==='ArrowLeft'||e.key==='a')game.paddle=Math.max(.11,game.paddle-.045);if(e.key==='ArrowRight'||e.key==='d')game.paddle=Math.min(.89,game.paddle+.045)}if(e.altKey&&e.key==='ArrowRight')liftPassage();if(e.altKey&&e.key==='ArrowLeft')advance(-1)});
 function go(n){drawScene(n)}
 function advance(step){const pos=route.indexOf(sceneIndex);go(route[Math.max(0,pos+step)%route.length])}
 document.addEventListener('click',e=>{
@@ -434,10 +468,11 @@ document.addEventListener('click',e=>{
  const buckle=e.target.closest('[data-strap]');if(buckle){fasten(Number(buckle.dataset.strap));return}
  if(e.target.id==='unhook'){for(const pair of straps){pair.loose.visible=true;pair.tight.visible=false}$('#card-action').innerHTML=renderAction('harness');return}
  if(e.target.closest('#reply')&&talk){if(++talk.index>=talk.lines.length)closeCard();else showLine();return}
- if(e.target.closest('#passage')){advance(1);return}
+ if(e.target.closest('#passage')||e.target.closest('#passage-forward')){liftPassage();return}
+ if(e.target.closest('#passage-back')){closeCard();$('#passage').hidden=false;$('#passage').focus({preventScroll:true});return}
  const visit=e.target.closest('[data-visit]');if(visit){go(Number(visit.dataset.visit));return}const nav=e.target.closest('button.nav-item[data-scene]');if(nav){go(Number(nav.dataset.scene));return}
  const hs=e.target.closest('.hotspot');if(hs){card(hs.dataset.object);return}
- if(e.target.closest('#next')){advance(1);return}if(e.target.closest('#prev')){advance(-1);return}
+ if(e.target.closest('#next')){liftPassage();return}if(e.target.closest('#prev')){advance(-1);return}
  if(e.target.closest('.close')){closeCard();return}if(e.target.id==='return-wide'){closeCard();return}
  if(e.target.id==='chess-reset'){resetChess();return}if(e.target.id==='train'){gameTrain();return}if(e.target.id==='takeover'){if(game){game.running=false;game.manual=true;$('#train').textContent='继续训练';$('#takeover').classList.add('selected');$('#learning-status').textContent='你已接管挡板：拖动场景或用左右方向键。碰砖与漏球会即时改变结果。'}return}if(e.target.id==='game-reset'){gameReset();return}
  if(e.target.id==='chalk-write'){const input=$('#chalk-input');if(input?.value.trim()){writeChalk(input.value);input.value='';$('#learning-status').textContent='你的文字正在逐笔写到场景中的黑板上。'}return}

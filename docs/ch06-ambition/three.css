@@ -35,3 +35,9 @@ body,html{background:#ece3cf}.masthead,.story-footer{border-color:#b5a58b}
 
 .reader-link{color:#ebd6a7;text-decoration:underline;font-size:14px}.loading.error{padding:12px;text-align:center}.loading.error span:nth-child(2){overflow-wrap:anywhere}
 @media(max-width:780px){.stage{height:clamp(220px,57vw,360px);min-height:0}.scene-coordinate{display:none}.stage .scene-stamp{left:8px;top:8px;font-size:9px}.stage .interaction-hint{max-width:78%;bottom:6px}.stage .interaction-hint kbd{display:none}}
+
+#passage-controls:not([hidden]){position:absolute;z-index:5;bottom:5px;left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
+#passage-controls button{font:600 13px/1.3 system-ui;border:1px solid #927c58;padding:7px 11px;background:#f0e6d1;color:#3d3426;cursor:pointer}
+#passage-controls #passage-forward{background:#473c2c;color:#fff2d5}#passage-controls button:disabled{opacity:.65;cursor:default}
+.presenting .interaction-hint,.presenting .scene-coordinate,.presenting .scene-stamp{display:none}
+@media(max-width:780px){#passage-controls button{font-size:12px;padding:5px 8px}}
