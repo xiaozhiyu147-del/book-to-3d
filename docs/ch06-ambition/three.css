@@ -56,3 +56,6 @@ body,html{background:#ece3cf}.masthead,.story-footer{border-color:#b5a58b}
 @keyframes travel-across{from{transform:translateX(-42px)}to{transform:translateX(42px)}}
 @media(prefers-reduced-motion:reduce){.travel-motion,.stride-front,.stride-back,.arm-swing{animation:none}}
 
+
+.return-film{display:none;position:absolute;inset:0}
+[data-travel="defect"] .return-film{display:block}
