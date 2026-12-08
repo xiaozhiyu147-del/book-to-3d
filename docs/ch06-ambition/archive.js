@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
 
-export function paperLeaf(title, heading, copy, width, height) {
+export function paperLeaf(title, heading, copy, width, height, documentInfo) {
   const surface=document.createElement('canvas');
   surface.width=1024;surface.height=Math.round(1024*height/width);
   const g=surface.getContext('2d'),h=surface.height,w=surface.width;
@@ -10,21 +10,50 @@ export function paperLeaf(title, heading, copy, width, height) {
     g.fillRect((i*389)%w,(i*613+Math.floor(i/w)*17)%h,2,1);
   }
   const margin=68;
-  g.fillStyle='#745637';g.font='28px Georgia,serif';g.fillText(title,margin,80,w-2*margin);
-  g.fillRect(margin,111,w-2*margin,3);
-  g.fillStyle='#302b25';g.font='bold 59px SimSun,serif';g.fillText(heading,margin,190,w-2*margin);
-  g.font='48px SimSun,serif';g.fillStyle='#463e33';
-  let line='',y=268;
-  for(const char of copy){
-    if(g.measureText(line+char).width>w-2*margin){g.fillText(line,margin,y);y+=73;line='';}
-    line+=char;
+  if(documentInfo){
+    drawArchivePage(g,w,h,documentInfo);
+  }else{
+    g.fillStyle='#745637';g.font='28px Georgia,serif';g.fillText(title,margin,80,w-2*margin);
+    g.fillRect(margin,111,w-2*margin,3);
+    g.fillStyle='#302b25';g.font='bold 59px SimSun,serif';g.fillText(heading,margin,190,w-2*margin);
+    g.font='48px SimSun,serif';g.fillStyle='#463e33';
+    writeLines(g,copy,margin,268,w-2*margin,73);
+    g.fillStyle='#87715a';g.font='24px SimSun,serif';g.fillText('第六章　·　依据正文重建',margin,h-45);
   }
-  g.fillText(line,margin,y);
-  g.fillStyle='#87715a';g.font='24px SimSun,serif';g.fillText('第六章　·　依据正文重建',margin,h-45);
   const map=new T.CanvasTexture(surface);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
   const leaf=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map,toneMapped:false}));
   leaf.rotation.x=-Math.PI/2;
   return leaf;
+}
+
+function writeLines(ctx,text,x,y,width,lineHeight){
+  let line='';
+  for(const char of text){
+    if(ctx.measureText(line+char).width>width){ctx.fillText(line,x,y);y+=lineHeight;line='';}
+    line+=char;
+  }
+  ctx.fillText(line,x,y);
+}
+
+function drawArchivePage(ctx,width,height,doc){
+  const gutter=76, content=width-gutter*2;
+  ctx.strokeStyle=doc.accent;ctx.lineWidth=3;ctx.strokeRect(33,33,width-66,height-66);
+  ctx.fillStyle=doc.accent;ctx.fillRect(gutter,78,content,88);
+  ctx.fillStyle='#fff7e5';ctx.font='600 38px system-ui';
+  ctx.fillText(doc.kind,gutter+25,136);
+  ctx.textAlign='right';ctx.fillText(doc.number,width-gutter-25,136);ctx.textAlign='left';
+  ctx.fillStyle='#292a23';ctx.font='700 78px system-ui';ctx.fillText(doc.title,gutter,295,content);
+  ctx.font='49px system-ui';
+  doc.rows.forEach(([label,value],index)=>{
+    const y=426+index*105;
+    ctx.fillStyle=doc.accent;ctx.fillText(label,gutter,y,158);
+    ctx.fillStyle='#34342d';ctx.fillText(value,gutter+185,y,content-185);
+    ctx.fillStyle='#9c8a6f88';ctx.fillRect(gutter,y+28,content,2);
+  });
+  ctx.fillStyle=doc.accent;ctx.font='600 43px system-ui';ctx.fillText(doc.noteTitle,gutter,807);
+  ctx.fillStyle='#352e25';ctx.font='50px system-ui';writeLines(ctx,doc.note,gutter,894,content,73);
+  ctx.fillStyle=doc.accent;ctx.fillRect(gutter,height-150,content,3);
+  ctx.font='29px system-ui';ctx.fillText('第六章 · 依据书中叙述改编',gutter,height-94);
 }
 
 export function readPaper(camera,leaf,aspect){
@@ -54,13 +83,44 @@ export const exchanges={
 };
 
 export const passages={
-  0:['伦敦行程单','搭乘包机',[-1.55,1.045,1.13]],
-  5:['登机随身档案','翻到创办人的往事',[1.55,.96,.7]],
-  1:['峰会请柬','前往旧金山',[2.82,1.01,.72]],
-  6:['晚会请柬','赴 Thiel 家的聚会',[-.28,1.91,-1.75]],
-  2:['Atari 演示索引','查看伦敦实验室的录像',[2.04,1.03,.75]],
-  3:['考察行程单','抵达罗素广场',[-1.75,1.02,1.5]],
-  4:['返程航班卡','飞往多伦多',[-.56,.926,.77]],
-  7:['章节首页','回到开场',[2.34,1.02,.71]]
+  0:{
+    number:'01',kind:'考察行程',title:'伦敦行程单',action:'搭乘包机',position:[-1.55,1.045,1.13],accent:'#694931',
+    rows:[['时间','2013 年 12 月'],['路线','圣何塞 → 伦敦'],['目的','考察 DeepMind 的技术和团队']],
+    noteTitle:'出发前',note:'Eustace 和 Jeff Dean 计划在罗素广场停留两天。Hinton 原本无法搭乘常规航班，Eustace 因此改用湾流包机。'
+  },
+  5:{
+    number:'02',kind:'登机备忘',title:'登机随身档案',action:'翻到创办人的往事',position:[1.55,.96,.7],accent:'#455d58',
+    rows:[['乘客','Geoff Hinton'],['设备','放平的座椅、固定带'],['去向','伦敦罗素广场']],
+    noteTitle:'抵达之前',note:'Eustace 把跳伞时用过的固定方法带上了飞机。镜头从这趟航班回到几年前，看看 Hassabis 和 Legg 如何开始研究通用智能。'
+  },
+  1:{
+    number:'03',kind:'峰会节目单',title:'峰会请柬',action:'前往旧金山',position:[2.82,1.01,.72],accent:'#58644e',
+    rows:[['时间','2010 年夏'],['地点','旧金山 · 奇点峰会'],['讲者','Demis Hassabis / Shane Legg']],
+    noteTitle:'两场演讲',note:'Hassabis 从系统神经科学谈起，Legg 讨论怎样衡量机器智能。演讲之后，两人还有一次与投资人见面的机会。'
+  },
+  6:{
+    number:'04',kind:'晚会邀请',title:'晚会请柬',action:'赴 Thiel 家的聚会',position:[-.28,1.91,-1.75],accent:'#774c46',
+    rows:[['东道主','Peter Thiel'],['地点','旧金山 · Baker Street'],['引见人','Eliezer Yudkowsky']],
+    noteTitle:'从棋聊起',note:'Hassabis 和 Legg 想争取投资。经 Yudkowsky 引见，Hassabis 先和 Thiel 聊起棋子各自的长处。正式提案等到第二天早上。'
+  },
+  2:{
+    number:'05',kind:'演示录像',title:'Atari 演示索引',action:'查看伦敦实验室的录像',position:[2.04,1.03,.75],accent:'#516267',
+    rows:[['项目','Breakout'],['研究','强化学习'],['团队','Vlad Mnih 与 DeepMind 同事']],
+    noteTitle:'观看要点',note:'观察挡板如何回球，以及球何时从砖墙侧面进入上方。系统通过一局局游戏累积经验，逐步学会用这种打法拿到更多分数。'
+  },
+  3:{
+    number:'06',kind:'访客行程',title:'考察行程单',action:'抵达罗素广场',position:[-1.75,1.02,1.5],accent:'#545d4d',
+    rows:[['目的地','DeepMind 伦敦办公室'],['来访','Alan Eustace、Jeff Dean 等'],['安排','团队交流与研究演示']],
+    noteTitle:'现场观察',note:'考察团在会议室看了打砖块演示。Hinton 躺在桌旁的地板上，时不时举手提问。Jeff Dean 想知道系统究竟怎样学会这套打法。'
+  },
+  4:{
+    number:'07',kind:'返程记录',title:'返程航班卡',action:'飞往多伦多',position:[-.56,.926,.77],accent:'#536374',
+    rows:[['出发','伦敦'],['经停','多伦多'],['乘客','Geoff Hinton']],
+    noteTitle:'抵达安排',note:'Hinton 对外说自己会坐火车回多伦多。包机返程时在当地短暂停留，让他差不多在原定列车抵达的时间到达。'
+  },
+  7:{
+    number:'08',kind:'章节索引',title:'章节首页',action:'回到开场',position:[2.34,1.02,.71],accent:'#6c5138',
+    rows:[['书名','Genius Makers'],['章节','第六章 · 雄心'],['公告','2014 年 1 月 · Google 收购 DeepMind']],
+    noteTitle:'回到会议室',note:'本章从 Larry Page 决定扩大深度学习研究讲起，经越洋考察和创办往事，最后回到 Google 收购 DeepMind 的决定。'
+  }
 };
-
