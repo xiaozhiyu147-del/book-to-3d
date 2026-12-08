@@ -1,7 +1,7 @@
 import {openHandwriting} from './activities.js';
 import {finishTable,upholster} from './surfaces.js';
 import * as T from '../vendor/three.module.js';
-import {buildFigure} from './figures.js';
+import {buildFigure} from './figures.js?v=figure-fit-1';
 import {paperLeaf,readPaper,exchanges,passages} from './archive.js';
 
 const $=s=>document.querySelector(s), canvas=$('#world'), stage=$('#stage');
@@ -10,7 +10,7 @@ const palette={wall:'#777d78',plaster:'#92958d',wood:'#75583c',woodLight:'#aa835
 const scenes=[
  {year:'2013 · 战略会议',place:'深度学习 · 招募决策',eyebrow:'一个决定',title:'“那就真正做大。”',text:'Larry Page 把深度学习列为优先事项。Alan Eustace 看到了机会，也承担了把人才聚拢起来的任务。',progress:'01 — 雄心的起点',hint:'点击会议桌上的研究档案，看看这项决定意味着什么。',primary:'strategy',secondary:'eustace'},
  {year:'2005—2010 · 伦敦',place:'游戏设计 × 脑科学',eyebrow:'两条路汇在一起',title:'用游戏，寻找智能的线索。',text:'Hassabis 想把游戏中的模拟世界，与他对大脑的研究连在一起。与 Shane Legg、Mustafa Suleyman 一起，这个长期目标有了公司形状。',progress:'02 — 两种兴趣交汇',hint:'看看游戏模型与研究笔记，再聚焦人物了解他们各自带来的想法。',primary:'bridge',secondary:'notes'},
- {year:'2010 · 旧金山',place:'Peter Thiel 的家',eyebrow:'从共同话题开始',title:'先谈棋，再谈公司。',text:'Hassabis 和 Legg 没有一上来就推介 DeepMind。棋盘先让谈话开始；第二天，他们才讲出那个远大的目标。',progress:'03 — 棋盘旁的提案',hint:'点棋盘，亲自走几步；这盘棋是体验改编，书中没有记载当时的棋谱。',primary:'board',secondary:'thiel'},
+ {year:'2010 · 旧金山',place:'Peter Thiel 的家',eyebrow:'从共同话题开始',title:'先谈棋，再谈公司。',text:'Hassabis 和 Legg 没有一上来就推介 DeepMind。棋盘先让谈话开始；第二天，他们才讲出那个远大的目标。',progress:'03 — 棋盘旁的提案',hint:'点棋盘，亲自走几步。',primary:'board',secondary:'thiel'},
  {year:'2013 · DeepMind，伦敦',place:'Atari · Breakout',eyebrow:'游戏成为量尺',title:'从一次次尝试中，长出策略。',text:'Vlad Mnih 团队让神经网络反复玩 Breakout。书中描述：它先学会追球，之后提高稳定性，再发现球能钻到砖墙后方的路线。',progress:'04 — 机器学习玩游戏',hint:'开始训练看策略如何变化，也可以接管挡板；黑板会实时记录学习过程。',primary:'breakout',secondary:'blackboard'},
  {year:'2013—2014 · 罗素广场',place:'Google 考察 · DeepMind',eyebrow:'雄心遇见现实',title:'一次演示，改变了公司的去向。',text:'电梯短暂卡在楼层之间。进入办公室后，Google 团队看见了研究演示和代码；人才竞争与资金压力，让独立经营越来越难。',progress:'05 — 收购考察与条件',hint:'先打开电梯，再查看演示、代码与协议档案。故事走向固定，交互只改变你看到的细节。',primary:'lift',secondary:'contract'}
 ];
@@ -24,7 +24,7 @@ const objectInfo={
  legg:['Shane Legg','他与 Hassabis 共享解决智能的雄心，也思考强大智能技术可能带来的风险；公司计划从可衡量的游戏任务起步。','依据正文改述'],
  silver:['David Silver','他与 Hassabis 共同经营过 Elixir，之后回到学术界研究人工智能，后来加入 DeepMind，研究强化学习。','依据正文改述'],
  suleyman:['Mustafa Suleyman','他参与创办 DeepMind，并承担公司商业与收入相关工作，使长期研究能够先从小步开始。','依据正文改述'],
- board:['棋盘上的共同语言','Hassabis 谈到骑士与象（主教）之间的张力。棋局规则在本体验中可真实游玩；当时的具体对局没有被书中记录，所以这里不复刻历史棋谱。','双人西洋棋 · 体验改编'],
+ board:['棋盘上的共同语言','Hassabis 谈到骑士与象（主教）之间的张力。点选棋子，再点亮起的格子落子。','双人西洋棋 · 体验改编'],
  thiel:['第二天的提案','Hassabis 解释他们想以游戏为起点，逐步探索通用人工智能。Thiel 对计划规模感到意外，之后持续与创始人和 Founders Fund 讨论；最终，他为最初 £2m 种子资金中的 £1.4m 提供投资。','正文改述'],
  breakout:['学习演示','操作的是一个缩小的教学环境：智能体真实运行表格型 Q-learning，根据状态、动作和奖励更新策略。它不是 DeepMind 原系统、论文代码或当年演示的复刻。','机制说明 · 体验改编'],
  blackboard:['学习记录板','这里会实时记录探索率、更新次数与最近奖励。你输入的文字也会逐笔写到板上。黑板是本次交互设计，不是正文中的历史道具。','实时写入 · 体验改编'],
@@ -325,7 +325,7 @@ function renderAction(id){
  if(id==='handwriting')return '<button class="activity-launch" id="write-demo">在演示板上取样</button>';
  if(id==='bridge')return '<p><b>1998</b>　五项智力运动夺冠<br><b>2005</b>　Elixir 结束后决定研究人类智能<br><b>2007</b>　记忆与想象研究获关注<br><b>随后</b>　在 Gatsby 与 Legg 商讨创业</p>';
  if(id==='page')id='strategy';
- if(id==='board')return `<div class="chess-panel"><p id="chess-status">白方先行 · 点击棋子，再选亮起的格子</p><div class="move-log" id="move-log">棋谱只记录本次体验</div><button class="action-button" id="chess-reset">重新开局</button><small>体验改编：正文记载棋类谈话，没有记载这盘棋的走法。</small></div>`;
+ if(id==='board')return `<div class="chess-panel"><p id="chess-status">白方先行 · 点击棋子，再选亮起的格子</p><div class="move-log" id="move-log">棋谱只记录本次体验</div><button class="action-button" id="chess-reset">重新开局</button></div>`;
  if(id==='offer' && sceneIndex===7)return '<p>据本章记载，当时 DeepMind 约有五十人。</p>';
  if(id==='breakout' && !game)return '<p>Mnih 展示了打砖块的策略，Dean 追问系统怎样从奖励中学习。</p>';
  if(game && (id==='breakout'||id==='blackboard'))return `<div class="learning-panel"><div class="learning-actions"><button class="action-button primary" id="train">开始训练</button><button class="action-button" id="takeover">接管挡板</button><button class="action-button quiet" id="game-reset">重置</button></div><label class="epsilon-control">探索率 <b id="epsilon-label">28%</b><input id="epsilon" type="range" min="0" max="100" value="28"></label><p id="learning-status">选择开始训练。更换探索率会改变智能体尝试新动作的频率。</p><div class="chalk-input"><textarea id="chalk-input" maxlength="120" placeholder="写下一条观察，最多 120 字"></textarea><button class="action-button" id="chalk-write">写到黑板</button></div><small>小游戏为实时教学模型，不复刻 DeepMind 原系统。</small></div>`;
