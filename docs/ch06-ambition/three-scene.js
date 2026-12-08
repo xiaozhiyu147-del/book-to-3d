@@ -1,7 +1,7 @@
 import {openHandwriting} from './activities.js';
 import {finishTable,upholster} from './surfaces.js';
 import * as T from '../vendor/three.module.js';
-import {buildFigure} from './figures.js?v=figure-fit-1';
+import {buildFigure} from './figures.js?v=figure-fit-2';
 import {paperLeaf,readPaper,exchanges,passages} from './archive.js';
 
 const $=s=>document.querySelector(s), canvas=$('#world'), stage=$('#stage');

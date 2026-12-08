@@ -9,7 +9,7 @@ const wardrobe = {
   eustace:  [.93, 1.05, '#394852', '#5a5349', 'jacket'],
   hinton:   [.96, 1.03, '#5d6668', '#a09b8f', 'jacket'],
   hassabis: [.95, .97, '#46545c', '#322f2c', 'jacket'],
-  legg:     [.93, 1.06, '#565c4e', '#594637', 'cardigan'],
+  legg:     [.93, 1.06, '#565c4e', '#6f5c48', 'cardigan'],
   silver:   [1.01, 1, '#4f626c', '#574a40', 'pullover'],
   suleyman: [1.04, 1.02, '#564a40', '#42372e', 'jacket'],
   thiel:    [1.04, 1.01, '#394448', '#716452', 'jacket'],
@@ -30,8 +30,7 @@ const features={
 
 // Head coordinates are in the source mesh's scale.
 const headProfiles = {
-  eustace: {hairlineOffset: .02, templeRise: .12, partSlope: .075, crownReduction: .15, hairVolume: .012, eyeScale: 1.07},
-  legg: {hairlineOffset: -.17, templeRise: .145, partSlope: -.11, crownReduction: .24, hairVolume: .014, eyeScale: 1}
+  eustace: {hairlineOffset: .02, templeRise: .12, partSlope: .075, crownReduction: .15, hairVolume: .012, eyeScale: 1.07}
 };
 
 function study(key, transform) {
@@ -88,6 +87,8 @@ export function buildFigure(id,root){
   const profile=headProfiles[id];
   const eyeScale=profile?.eyeScale??1;
   const head=new T.Group();head.position.y=1.48;root.add(head);
+  if(id==='legg')head.scale.x=.95;
+  const crownReduction=profile?.crownReduction??(id==='legg'?.17:0);
   const headGeo=study('head',(x,y,z)=>{
     const front=T.MathUtils.clamp((z+.45)/1.75,0,1);
     const temples=Math.exp(-Math.pow((Math.abs(x)-.7)/.22,2));
@@ -105,7 +106,7 @@ export function buildFigure(id,root){
     tone.multiplyScalar(1+.024*Math.sin(x*108+y*77+z*19)+scalp*.16*Math.sin(strandPhase));
     const shape=1+(jaw-1)*Math.exp(-((y-6.45)**2)/.13)+(cheek-1)*Math.exp(-((y-7.05)**2)/.12);
     const bridge=(nose-1)*Math.exp(-(x*x)/.1-((y-6.98)**2)/.12)*front;
-    const crown=(profile?.crownReduction??0)*T.MathUtils.smoothstep(y,7.48,8.5);
+    const crown=crownReduction*T.MathUtils.smoothstep(y,7.48,8.5);
     const hairLift=profile?profile.hairVolume*(.89+.11*Math.cos(strandPhase)):0;
     const eyelidWeight=Math.exp(-((Math.abs(x)-.3)**2)/.052-((y-7.29)**2)/.041)*front;
     const eyelidLift=(y-7.29)*(eyeScale-1)*eyelidWeight*.117;
