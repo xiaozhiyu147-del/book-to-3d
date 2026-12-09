@@ -6,7 +6,7 @@ const studies = await response.json();
 
 const wardrobe = {
   page:     [1.02, .98, '#515b5e', '#4d4034', 'pullover'],
-  eustace:  [.93, 1.05, '#394852', '#5a5349', 'jacket'],
+  eustace:  [.93, 1.05, '#394852', '#62574a', 'jacket'],
   hinton:   [.96, 1.03, '#5d6668', '#a09b8f', 'jacket'],
   hassabis: [.95, .97, '#46545c', '#322f2c', 'jacket'],
   legg:     [.93, 1.06, '#565c4e', '#6f5c48', 'cardigan'],
@@ -26,11 +26,6 @@ const features={
  suleyman:[1.09,1.06,1.09,'#ae8268'], thiel:[1.12,.98,1.05,'#cda892'],
  mnih:[.96,1,.96,'#c19a82'], dean:[1.12,1.03,1.01,'#c29980'],
  graves:[.92,1.04,1.06,'#c6a08b']
-};
-
-// Head coordinates are in the source mesh's scale.
-const headProfiles = {
-  eustace: {hairlineOffset: .02, templeRise: .12, partSlope: .075, crownReduction: .15, hairVolume: .012, eyeScale: 1.07}
 };
 
 function study(key, transform) {
@@ -84,36 +79,26 @@ export function buildFigure(id,root){
   }
   const [jaw,cheek,nose,complexion]=features[id];
   const skin=new T.Color(complexion),lip=new T.Color('#975f55'),hairColor=new T.Color(hair);
-  const profile=headProfiles[id];
-  const eyeScale=profile?.eyeScale??1;
+  const eyeScale=id==='eustace'?1.07:1;
+  const crownReduction=id==='legg'?.17:id==='eustace'?.15:0;
   const head=new T.Group();head.position.y=1.48;root.add(head);
   if(id==='legg')head.scale.x=.95;
-  const crownReduction=profile?.crownReduction??(id==='legg'?.17:0);
   const headGeo=study('head',(x,y,z)=>{
     const front=T.MathUtils.clamp((z+.45)/1.75,0,1);
-    const temples=Math.exp(-Math.pow((Math.abs(x)-.7)/.22,2));
-    const line=6.72+front*.98+(profile?.templeRise??.22)*temples+
-      (profile?.hairlineOffset??(id==='hinton'?.31:0))+(profile?.partSlope??0)*x*front;
-    const outerTemple=T.MathUtils.smoothstep(Math.abs(x),.58,.77);
-    const aboveEar=T.MathUtils.smoothstep(y,7.25,7.57);
-    const earCoverage=profile?T.MathUtils.lerp(1,aboveEar,outerTemple):1;
-    const scalp=T.MathUtils.smoothstep(y,line-.035,line+.045)*earCoverage;
+    const line=6.72+front*.98+.22*Math.exp(-Math.pow((Math.abs(x)-.7)/.22,2))+
+      (id==='hinton'?.31:id==='eustace'?.48:0);
+    const scalp=T.MathUtils.smoothstep(y,line-.035,line+.045);
     const lips=Math.exp(-Math.pow(x/.25,4)-Math.pow((y-6.57)/.09,2))*Math.min(1,Math.max(0,(z-1.38)*7));
     const eyebrow=Math.exp(-Math.pow((Math.abs(x)-.32)/.21,4)-Math.pow((y-7.48-.05*Math.cos(x*7))/.047,2))*Math.min(1,Math.max(0,z));
     const tone=skin.clone().lerp(lip,lips*.9).lerp(hairColor,Math.max(scalp,eyebrow*.84));
-    const strandPhase=profile?36*x+14*z+2*Math.sin(8*y)+profile.partSlope*z*26:
-      48*x+13*z+2*Math.sin(8*y);
-    tone.multiplyScalar(1+.024*Math.sin(x*108+y*77+z*19)+scalp*.16*Math.sin(strandPhase));
+    tone.multiplyScalar(1+.024*Math.sin(x*108+y*77+z*19)+scalp*.16*Math.sin(48*x+13*z+2*Math.sin(8*y)));
     const shape=1+(jaw-1)*Math.exp(-((y-6.45)**2)/.13)+(cheek-1)*Math.exp(-((y-7.05)**2)/.12);
     const bridge=(nose-1)*Math.exp(-(x*x)/.1-((y-6.98)**2)/.12)*front;
     const crown=crownReduction*T.MathUtils.smoothstep(y,7.48,8.5);
-    const hairLift=profile?profile.hairVolume*(.89+.11*Math.cos(strandPhase)):0;
     const eyelidWeight=Math.exp(-((Math.abs(x)-.3)**2)/.052-((y-7.29)**2)/.041)*front;
     const eyelidLift=(y-7.29)*(eyeScale-1)*eyelidWeight*.117;
-    const height=(y-5.76-crown)*.117+(.008+hairLift)*scalp+eyelidLift;
-    const breadth=x*.119*shape*(1+(.055+hairLift*2.5)*scalp);
-    const depth=(z-.23+bridge)*.115*(1+(.06+hairLift*2)*scalp);
-    return [[breadth,height,depth],tone];
+    const height=(y-5.76-crown)*.117+.008*scalp+eyelidLift;
+    return [[x*.119*shape*(1+.055*scalp),height,(z-.23+bridge)*.115*(1+.06*scalp)],tone];
   });
   const jawOpen=headGeo.attributes.position.clone();
   for(let i=0;i<jawOpen.count;i++){
