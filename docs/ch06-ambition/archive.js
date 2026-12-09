@@ -82,6 +82,17 @@ export const exchanges={
   7:[[null,'原先对外说的是坐火车，你最后怎样回到多伦多？'],['hinton','返程飞机绕道把我放下。到达时，差不多正是那趟火车该进站的时候。']]
 };
 
+export const acquisitionTerms={
+  number:'07',kind:'收购谈判',title:'收购协议',accent:'#674739',
+  rows:[['第一项','限制军事用途'],['第二项','设立独立伦理委员会'],['谈判方','DeepMind 创始人 / Google']],
+  noteTitle:'接受收购的条件',
+  note:'创始人同意出售公司，同时坚持约束技术的用途。此处依据书中对谈判的叙述改编。',
+  clauses:[
+    ['限制军事用途','Google 不得将 DeepMind 的技术用于军事目的。'],
+    ['设立独立伦理委员会','Google 须设立独立伦理委员会。将来如果通用人工智能技术问世，由该委员会监督其使用。']
+  ]
+};
+
 export const passages={
   0:{
     number:'01',kind:'考察行程',title:'伦敦行程单',action:'搭乘包机',position:[-1.55,1.045,1.13],accent:'#694931',
@@ -121,6 +132,6 @@ export const passages={
   7:{
     number:'08',kind:'章节索引',title:'章节首页',action:'回到开场',position:[2.34,1.02,.71],accent:'#6c5138',
     rows:[['书名','Genius Makers'],['章节','第六章 · 雄心'],['公告','2014 年 1 月 · Google 收购 DeepMind']],
-    noteTitle:'回到会议室',note:'本章从 Larry Page 决定扩大深度学习研究讲起，经越洋考察和创办往事，最后回到 Google 收购 DeepMind 的决定。'
+    noteTitle:'把研究做大的代价',note:'Google 得到了一支能把深度学习研究做大的团队。DeepMind 的创始人交出了公司的独立，同时坚持为技术的用途设下约束。'
   }
 };

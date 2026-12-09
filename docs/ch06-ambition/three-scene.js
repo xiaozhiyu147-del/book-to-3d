@@ -2,7 +2,7 @@ import {openHandwriting} from './activities.js';
 import {finishTable,upholster} from './surfaces.js';
 import * as T from '../vendor/three.module.js';
 import {buildFigure} from './figures.js?v=original-hair-1';
-import {paperLeaf,readPaper,exchanges,passages} from './archive.js?v=archive-props-1';
+import {paperLeaf,readPaper,exchanges,passages,acquisitionTerms} from './archive.js?v=ambition-terms-1';
 
 const $=s=>document.querySelector(s), canvas=$('#world'), stage=$('#stage');
 const ray=new T.Raycaster(), pointer=new T.Vector2(), clock=new T.Clock();
@@ -12,7 +12,7 @@ const scenes=[
  {year:'2005—2010 · 伦敦',place:'游戏设计 × 脑科学',eyebrow:'两条路汇在一起',title:'用游戏，寻找智能的线索。',text:'Hassabis 想把游戏中的模拟世界，与他对大脑的研究连在一起。与 Shane Legg、Mustafa Suleyman 一起，这个长期目标有了公司形状。',progress:'02 — 两种兴趣交汇',hint:'看看游戏模型与研究笔记，再聚焦人物了解他们各自带来的想法。',primary:'bridge',secondary:'notes'},
  {year:'2010 · 旧金山',place:'Peter Thiel 的家',eyebrow:'从共同话题开始',title:'先谈棋，再谈公司。',text:'Hassabis 和 Legg 没有一上来就推介 DeepMind。棋盘先让谈话开始；第二天，他们才讲出那个远大的目标。',progress:'03 — 棋盘旁的提案',hint:'点棋盘，亲自走几步。',primary:'board',secondary:'thiel'},
  {year:'2013 · DeepMind，伦敦',place:'Atari · Breakout',eyebrow:'游戏成为量尺',title:'从一次次尝试中，长出策略。',text:'Vlad Mnih 团队让神经网络反复玩 Breakout。书中描述：它先学会追球，之后提高稳定性，再发现球能钻到砖墙后方的路线。',progress:'04 — 机器学习玩游戏',hint:'开始训练看策略如何变化，也可以接管挡板；黑板会实时记录学习过程。',primary:'breakout',secondary:'blackboard'},
- {year:'2013—2014 · 罗素广场',place:'Google 考察 · DeepMind',eyebrow:'雄心遇见现实',title:'一次演示，改变了公司的去向。',text:'电梯短暂卡在楼层之间。进入办公室后，Google 团队看见了研究演示和代码；人才竞争与资金压力，让独立经营越来越难。',progress:'05 — 收购考察与条件',hint:'先打开电梯，再查看演示、代码与协议档案。故事走向固定，交互只改变你看到的细节。',primary:'lift',secondary:'contract'}
+ {year:'2013—2014 · 罗素广场',place:'Google 考察 · DeepMind',eyebrow:'雄心遇见现实',title:'把研究做大，要交出什么？',text:'伦敦考察后，Google 想把这支团队和它的研究纳入自己的计划。Hassabis 曾承诺 DeepMind 会保持独立，可巨头争抢研究员，团队越来越难留住人才。创始人同意出售，同时坚持把两项条件写进协议。',progress:'05 — 收购考察与条件',hint:'打开电梯查看研究演示，离开前翻阅桌上的收购协议。',primary:'lift',secondary:'contract'}
 ];
 const objectInfo={
  strategy:['“Let’s really go big.”','在一次南太平洋战略会议上，Larry Page 把深度学习列为优先事项。Eustace 回忆，其他人退开时，他选择承担这项工作。','原文短引 · Larry Page'],
@@ -32,7 +32,7 @@ const objectInfo={
  hinton:['Geoff Hinton','演示时他躺在会议桌旁的地板上，偶尔举手提问。Mnih 后来觉得，那让他想起两人在多伦多共事的日子。','依据正文改述'],
  dean:['Jeff Dean 看代码','Breakout 演示后，Dean 询问系统是否真的学会了策略；随后，他和 Koray Kavukcuoglu 一起查看代码。','依据正文改述'],
  lift:['电梯停在两层之间','Google 团队乘坐的电梯短暂故障。Hinton 担心这会让办公室里的人难堪；电梯恢复后，他们被带进会议室。','情节重建 · 点击进入办公室'],
- contract:['收购中的两项条件','创始人要求合同包含军事用途限制，并要求建立独立伦理委员会。正文同时记录了外界的质疑与创始人的坚持；这里呈现的是谈判条件，不保证其后来如何执行。','正文归因 · 依据 pp. 97–98'],
+ contract:['收购中的两项条件','Hassabis、Legg 和 Suleyman 同意由 Google 收购 DeepMind，同时坚持把两项条件写进合同。','依据本章对谈判的叙述'],
  code:['十五分钟的代码审查','Hassabis 起初犹豫，后来同意让 Dean 查看代码。约十五分钟后，Dean 认为团队的工程工作清楚而扎实。','正文改述'],
  graves:['Alex Graves 的手写生成演示','Graves 展示了神经网络从手写样本中学习并生成字样的工作。房间里的手写板为概念化重建，不是历史画面复刻。','正文改述 · 展示改编'],
  'return-flight':['返程的掩护','Hinton 原本说自己会搭火车回加拿大。返程包机在多伦多短暂停留，让预先安排的说法与实际抵达时间对上。','正文改述'],
@@ -145,7 +145,7 @@ function animateCamera(){
 
 const paperCopies=new Map();
 let straps=[],handwritingSheet=null;
-let reading=null,talk=null,exitPaper=null;
+let reading=null,talk=null,exitPaper=null,agreementOpened=false;
 function addDocument(id,title,position,size=[.75,.04,.98],color=palette.paper,documentInfo){
  const file=new T.Group();file.position.set(...position);room.add(file);
  bevelBox('pressed folder',[0,0,0],size,documentInfo?.accent??(color===palette.paper?'#9a815e':color),{parent:file,pick:id});
@@ -165,15 +165,30 @@ function addDocument(id,title,position,size=[.75,.04,.98],color=palette.paper,do
 }
 function placePassage(){
  const documentInfo=passages[sceneIndex];
- const {title,action,position}=documentInfo;
+ const {position}=documentInfo;
  if(sceneIndex===5)table([position[0],0,position[2]],[1.2,.15,1]);
  const file=addDocument('passage','CHAPTER VI',position,[.51,.024,.72],palette.paper,documentInfo);
  exitPaper=file.userData.paper;
- const button=$('#passage');button.hidden=false;button.textContent=title+' · '+action;
+ $('#passage').hidden=false;
+ updatePassageLabel();
+}
+function needsAgreement(){
+ return sceneIndex===4&&!agreementOpened;
+}
+function updatePassageLabel(){
+ const {title,action}=passages[sceneIndex];
+ $('#passage').textContent=needsAgreement()?'翻阅收购协议':title+' · '+action;
+}
+function updateNextLabel(){
+ let label='继续故事';
+ if(sceneIndex===4)label=needsAgreement()?'翻阅收购协议':'飞往多伦多';
+ if(sceneIndex===7)label='回到开场';
+ $('#next').querySelector('span').textContent=label;
 }
 let presentation=null;
 const passageControls=$('#passage-controls'),continuePassage=$('#passage-forward');
 function liftPassage(){
+ if(needsAgreement()){card('contract');return}
  if(presentation){if(presentation.ready)advance(1);return}
  if(detailOpen)closeCard();
  const file=exitPaper.parent;
@@ -362,7 +377,7 @@ function officeScene(){
  for(const x of [-1.55,0,1.55])chair([x,0,-2.35],'#505957');
  buildBoard(.1,3.1,-4.9,4.2,2.45);updateChalk();
  box('handwriting study frame',[4.62,3.03,-4.7],[2.25,2.15,.16],palette.wood,{pick:'handwriting'});const hc=document.createElement('canvas');hc.width=512;hc.height=512;const hx=hc.getContext('2d');hx.fillStyle='#d7d1c3';hx.fillRect(0,0,512,512);hx.fillStyle='#474a45';hx.font='italic 74px Georgia';hx.fillText('intelligence',34,180);hx.fillText('learn & imagine',34,288);for(let i=0;i<13;i++){hx.strokeStyle='#69685f33';hx.lineWidth=2;hx.beginPath();hx.moveTo(28,330+i*10);hx.lineTo(480,330+i*10);hx.stroke()}const ht=new T.CanvasTexture(hc);ht.colorSpace=T.SRGBColorSpace;const handwriting=mesh(new T.PlaneGeometry(2.05,1.93),'#d7d1c3',[4.62,3.03,-4.61],{shadow:false,pick:'handwriting'});handwritingSheet={ctx:hx,texture:ht};handwriting.material=new T.MeshBasicMaterial({map:ht});
- addDocument('code','TORCH · CODE REVIEW',[.9,1.0,-.15],[.9,.03,.65]);addDocument('contract','ACQUISITION TERMS',[1.75,1.0,-.18],[.9,.03,.65]);addDocument('offer','GOOGLE · $650M',[0,1.0,-.9],[.85,.03,.6]);addDocument('return-flight','TORONTO · ARRIVAL',[2.65,1.0,-.3],[.7,.03,.55]);
+ addDocument('code','TORCH · CODE REVIEW',[.9,1.0,-.15],[.9,.03,.65]);addDocument('contract','ACQUISITION TERMS',[1.75,1.0,-.18],[.78,.036,1.02],palette.paper,acquisitionTerms);addDocument('offer','GOOGLE · $650M',[0,1.0,-.9],[.85,.03,.6]);addDocument('return-flight','TORONTO · ARRIVAL',[2.65,1.0,-.3],[.7,.03,.55]);
  bevelBox('laptop aluminum base',[0,.952,.37],[1.18,.061,.73],'#747a77',{pick:'code',metalness:.55,roughness:.42});
  bevelBox('keyboard recess',[0,.984,.27],[1.01,.012,.36],'#282c29',{pick:'code'});
  for(let row=0;row<4;row++)for(let key=0;key<12;key++){
@@ -390,8 +405,8 @@ function setupRenderer(){
  resize();new ResizeObserver(resize).observe(stage);drawScene(0);renderer.setAnimationLoop(frame);$('#loading').classList.add('loaded');
 }
 function resize(){if(!renderer)return;const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=Math.max(.5,r.width/r.height);camera.updateProjectionMatrix();if(presentation){presentation.file.position.copy(presentation.origin);presentation.ready=false;continuePassage.disabled=true;approachPaper(exitPaper,.22)}else if(reading)approachPaper(reading);else if(detailOpen&&cardReturn==='blackboard')faceBoard()}
-function drawScene(index){sceneIndex=index;resetInsert();paperCopies.clear();straps=[];handwritingSheet=null;clearRoom();characters.clear();focusActor=null;detailOpen=false;shotTarget=null;homeShot=null;document.body.dataset.scene=String(index);const build=[strategyScene,bridgeScene,chessScene,breakoutScene,officeScene,outboundScene,summitScene,returnScene][index];build();placePassage();$('#activity-slot').innerHTML=index===5?'<button class="activity-launch" data-inspect="harness">试扣机舱固定带 ↗</button>':index===3?'<button class="activity-launch" data-inspect="blackboard">在黑板上写字 ↗</button>':index===4?'<button class="activity-launch" data-inspect="blackboard">在黑板上写字 ↗</button> <button class="activity-launch" data-inspect="handwriting">试用 Graves 的手写演示板 ↗</button>':'';if(homeShot){camera.position.copy(homeShot.p);camera.lookAt(homeShot.look)}const leads=[['eustace','page'],['hassabis','legg'],['hassabis','thiel'],['mnih'],['hassabis','hinton'],['hinton','eustace'],['legg'],['hinton']][index];characters.forEach((c,id)=>{if(c.badge)c.badge.visible=leads.includes(id)});updateText();document.querySelectorAll('.nav-item').forEach((b,i)=>b.classList.toggle('active',Number(b.dataset.scene)===index));$('#object-card').hidden=true;$('#caption').hidden=false;$('.hs-a').dataset.object=scenes[index].primary;$('.hs-b').dataset.object=scenes[index].secondary;$('.hs-a').hidden=false;$('.hs-b').hidden=false;$('#interaction-hint').innerHTML=`<span class="hint-dot"></span><span>${scenes[index].hint}</span><kbd>ESC</kbd>`;}
-function updateText(){const s=scenes[sceneIndex],number=route.indexOf(sceneIndex)+1;$('#scene-num').textContent=`0${number} / 08`;$('#scene-year').textContent=s.year;$('#scene-coordinate').textContent=s.place;$('#eyebrow').textContent=s.eyebrow;$('#title').textContent=s.title;$('#narrative').textContent=s.text;$('#progress-label').textContent=String(number).padStart(2,'0')+' — '+s.progress.split(' — ').pop();$('#progress-fill').style.width=`${number*100/route.length}%`;$('#rail-progress').style.height=`${number*100/route.length}%`;$('#attribution').textContent='依据第六章叙述改编 · 场景装饰为体验重建';$('#prev').disabled=sceneIndex===0;$('#next').querySelector('span').textContent=sceneIndex===7?'回到开场':'继续故事';}
+function drawScene(index){sceneIndex=index;agreementOpened=false;resetInsert();paperCopies.clear();straps=[];handwritingSheet=null;clearRoom();characters.clear();focusActor=null;detailOpen=false;shotTarget=null;homeShot=null;document.body.dataset.scene=String(index);const build=[strategyScene,bridgeScene,chessScene,breakoutScene,officeScene,outboundScene,summitScene,returnScene][index];build();placePassage();$('#activity-slot').innerHTML=index===5?'<button class="activity-launch" data-inspect="harness">试扣机舱固定带 ↗</button>':index===3?'<button class="activity-launch" data-inspect="blackboard">在黑板上写字 ↗</button>':index===4?'<button class="activity-launch" data-inspect="blackboard">在黑板上写字 ↗</button> <button class="activity-launch" data-inspect="handwriting">试用 Graves 的手写演示板 ↗</button>':'';if(homeShot){camera.position.copy(homeShot.p);camera.lookAt(homeShot.look)}const leads=[['eustace','page'],['hassabis','legg'],['hassabis','thiel'],['mnih'],['hassabis','hinton'],['hinton','eustace'],['legg'],['hinton']][index];characters.forEach((c,id)=>{if(c.badge)c.badge.visible=leads.includes(id)});updateText();document.querySelectorAll('.nav-item').forEach((b,i)=>b.classList.toggle('active',Number(b.dataset.scene)===index));$('#object-card').hidden=true;$('#caption').hidden=false;$('.hs-a').dataset.object=scenes[index].primary;$('.hs-b').dataset.object=scenes[index].secondary;$('.hs-a').hidden=false;$('.hs-b').hidden=false;$('#interaction-hint').innerHTML=`<span class="hint-dot"></span><span>${scenes[index].hint}</span><kbd>ESC</kbd>`;}
+function updateText(){const s=scenes[sceneIndex],number=route.indexOf(sceneIndex)+1;$('#scene-num').textContent=`0${number} / 08`;$('#scene-year').textContent=s.year;$('#scene-coordinate').textContent=s.place;$('#eyebrow').textContent=s.eyebrow;$('#title').textContent=s.title;$('#narrative').textContent=s.text;$('#progress-label').textContent=String(number).padStart(2,'0')+' — '+s.progress.split(' — ').pop();$('#progress-fill').style.width=`${number*100/route.length}%`;$('#rail-progress').style.height=`${number*100/route.length}%`;$('#attribution').textContent='依据第六章叙述改编 · 场景装饰为体验重建';$('#prev').disabled=sceneIndex===0;updateNextLabel();}
 function renderAction(id){
  if(id==='harness')return '<div class="card-actions">'+straps.map((s,i)=>'<button class="action-button" data-strap="'+i+'" '+(s.tight.visible?'disabled':'')+'>'+(s.tight.visible?['左侧已扣好','右侧已扣好']:['扣上左侧固定带','扣上右侧固定带'])[i]+'</button>').join('')+'<p role="status">'+(straps.every(s=>s.tight.visible)?'两条带子都已绷紧。Hinton 可以躺着随考察团去伦敦。':'点机舱内壁的金属环，观察对应的黑色固定带。')+'</p><button class="action-button" id="unhook">松开重试</button></div>';
  if(id==='blackboard')return '<p>在板面按住拖动即可留下粉笔笔迹，也可以输入文字。</p>';
@@ -404,18 +419,28 @@ function renderAction(id){
  if(game && (id==='breakout'||id==='blackboard'))return `<div class="learning-panel"><div class="learning-actions"><button class="action-button primary" id="train">开始训练</button><button class="action-button" id="takeover">接管挡板</button><button class="action-button quiet" id="game-reset">重置</button></div><label class="epsilon-control">探索率 <b id="epsilon-label">28%</b><input id="epsilon" type="range" min="0" max="100" value="28"></label><p id="learning-status">选择开始训练。更换探索率会改变智能体尝试新动作的频率。</p><div class="chalk-input"><textarea id="chalk-input" maxlength="120" placeholder="写下一条观察，最多 120 字"></textarea><button class="action-button" id="chalk-write">写到黑板</button></div><small>小游戏为实时教学模型，不复刻 DeepMind 原系统。</small></div>`;
  if(id==='video')return '<button class="action-button" data-visit="4">随考察团进入伦敦办公室</button>';
  if(id==='lift')return `<div class="card-actions"><button class="action-button primary" id="enter">打开电梯，进入办公室</button></div>`;
- if(id==='contract')return `<div class="card-actions"><button class="action-button" id="show-terms">查看收购竞标</button><small>条款内容按书中叙述归因，不推断后续执行结果。</small></div>`;
+ if(id==='contract'){
+  const clauses=acquisitionTerms.clauses.map(([title,copy])=>'<li><strong>'+title+'</strong><p>'+copy+'</p></li>').join('');
+  return '<ol class="contract-clauses">'+clauses+'</ol><div class="contract-actions"><button class="action-button primary" id="agreement-depart" type="button">飞往多伦多 →</button><button class="action-button" id="show-terms" type="button">查看收购竞标</button></div>';
+ }
  if(id==='strategy')return `<div class="quote-block"><span>LARRY PAGE · 会议中的话</span><blockquote>“Let’s really go big.”</blockquote><p>“那就真正做大。”</p></div>`;
  if(id==='thiel')return `<div class="quote-block"><span>PETER THIEL · 听完提案后</span><blockquote>“This might be a bit much.”</blockquote><p>“这可能有点太过了。”</p></div>`;
  return '';
 }
 function card(id,sheet=null){if(id==='passage'){liftPassage();return}resetInsert();const info=objectInfo[id]||['现场注释','这件物品帮助还原章节中的处境。','依据正文改述'];$('#card-label').textContent=info[2];$('#card-title').textContent=info[0];$('#card-copy').textContent=sceneCopy(id,info[1]);$('#card-action').innerHTML=renderAction(id);$('#object-card').hidden=false;$('#caption').hidden=true;$('.hs-a').hidden=true;$('.hs-b').hidden=true;detailOpen=true;cardReturn=id;focusActor=null;
- const leaf=sheet||paperCopies.get(id);if(leaf){reading=leaf;shotTarget=null;stage.classList.add('insert');approachPaper(leaf);return}
+ const leaf=sheet||paperCopies.get(id);
+ if(id==='contract'){
+  agreementOpened=true;
+  updatePassageLabel();
+  updateNextLabel();
+  $('#card-title').focus();
+ }
+ if(leaf){reading=leaf;shotTarget=null;stage.classList.add('insert');approachPaper(leaf);return}
  const c=characters.get(id);if(c){converse(id);return;}
  else if(id==='board'){chessUpdateStatus();chessMovesList();setShot([0,7,1.4],[0,1.1,-.29]);}
  else if(id==='blackboard'){stage.classList.add('chalk-mode');faceBoard();}
  else if(id==='breakout'){setShot(id==='blackboard'?[7.5,4.8,3.4]:[3.7,4.8,5.7],id==='blackboard'?[4.72,3.1,-4.3]:[0,3,-2.5]);}
- else if(id==='contract'||id==='code'){setShot([2.6,3.3,3.6],[1.1,1.2,-.05]);}
+ else if(id==='code'){setShot([2.6,3.3,3.6],[1.1,1.2,-.05]);}
  else if(id==='harness'){setShot([-.72,2.05,1.45],[-.83,1.28,-1.98]);}
  else if(id==='handwriting'){setShot([4.62,3.03,-1.25],[4.62,3.03,-4.61]);}
  else if(id==='lift'){setShot([-7.8,4.3,1.2],[-4.4,2,-5]);}
@@ -480,7 +505,8 @@ const markerPosition=new T.Vector3();
 function alignMarkers(){
  const exitButton=$('#passage');exitButton.hidden=detailOpen;
  if(detailOpen) return;
- if(exitPaper){exitPaper.getWorldPosition(markerPosition).project(camera);exitButton.style.left=T.MathUtils.clamp((markerPosition.x+1)*50,15,85)+'%';exitButton.style.top=T.MathUtils.clamp((1-markerPosition.y)*50+5,13,81)+'%';}
+ const passageAnchor=needsAgreement()?paperCopies.get('contract'):exitPaper;
+ if(passageAnchor){passageAnchor.getWorldPosition(markerPosition).project(camera);exitButton.style.left=T.MathUtils.clamp((markerPosition.x+1)*50,15,85)+'%';exitButton.style.top=T.MathUtils.clamp((1-markerPosition.y)*50+5,13,81)+'%';}
  for(const button of [$('.hs-a'),$('.hs-b')]){
   const id=button.dataset.object,actor=characters.get(id);
   if(id==='blackboard'&&blackboard)blackboard.getWorldPosition(markerPosition);
@@ -573,7 +599,12 @@ async function go(n){
   curtain.hidden=true;curtain.style.opacity='';experience.inert=false;changingScene=false;
  }
 }
-function advance(step){const pos=route.indexOf(sceneIndex);go(route[Math.max(0,pos+step)%route.length])}
+function advance(step){
+ if(changingScene)return;
+ if(step===1&&needsAgreement()){card('contract');return}
+ const pos=route.indexOf(sceneIndex);
+ go(route[Math.max(0,pos+step)%route.length]);
+}
 document.addEventListener('click',e=>{
  const inspect=e.target.closest('[data-inspect]');if(inspect){card(inspect.dataset.inspect);return}
  if(e.target.id==='write-demo'){openHandwriting(drawing=>{const {ctx,texture}=handwritingSheet;ctx.fillStyle='#efe5d0';ctx.fillRect(0,0,512,512);ctx.fillStyle='#504436';ctx.font='22px Georgia';ctx.fillText('GRAVES  /  HANDWRITING',26,55);ctx.drawImage(drawing,8,100,496,300);texture.needsUpdate=true;});return}
@@ -584,7 +615,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#passage-back')){closeCard();$('#passage').hidden=false;$('#passage').focus({preventScroll:true});return}
  const visit=e.target.closest('[data-visit]');if(visit){go(Number(visit.dataset.visit));return}const nav=e.target.closest('button.nav-item[data-scene]');if(nav){go(Number(nav.dataset.scene));return}
  const hs=e.target.closest('.hotspot');if(hs){card(hs.dataset.object);return}
- if(e.target.closest('#next')){advance(1);return}if(e.target.closest('#prev')){advance(-1);return}
+ if(e.target.closest('#next, #agreement-depart')){advance(1);return}if(e.target.closest('#prev')){advance(-1);return}
  if(e.target.closest('.close')){closeCard();return}if(e.target.id==='return-wide'){closeCard();return}
  if(e.target.id==='chess-reset'){resetChess();return}if(e.target.id==='train'){gameTrain();return}if(e.target.id==='takeover'){if(game){game.running=false;game.manual=true;$('#train').textContent='继续训练';$('#takeover').classList.add('selected');$('#learning-status').textContent='你已接管挡板：拖动场景或用左右方向键。碰砖与漏球会即时改变结果。'}return}if(e.target.id==='game-reset'){gameReset();return}
  if(e.target.id==='chalk-write'){const input=$('#chalk-input');if(input?.value.trim()){writeChalk(input.value);input.value='';$('#learning-status').textContent='你的文字正在逐笔写到场景中的黑板上。'}return}
@@ -598,7 +629,7 @@ const route = [0,5,1,6,2,3,4,7];
 scenes.push(
  {year:'2013 年 12 月 · 圣何塞飞往伦敦',place:'湾流包机',eyebrow:'出发',title:'怎样让 Hinton 一起去伦敦？',text:'起飞和降落时必须坐直，Hinton 的背承受不了。Eustace 想起跳伞用的固定带。两张座椅放平后，Hinton 就这样躺着飞过大西洋。',progress:'越洋航班',hint:'查看两条固定带，或点 Hinton 的行动标记。',primary:'harness',secondary:'hinton'},
  {year:'2010 年夏 · 旧金山市中心酒店',place:'奇点峰会',eyebrow:'倒叙 · 创业之前',title:'两场演讲，一张晚会请柬',text:'Hassabis 先讲大脑如何启发算法。第二天，Legg 讲怎样衡量智能。演讲者会获邀去 Thiel 家，两人想在那里见到他。',progress:'奇点峰会',hint:'点讲台看第一天的主张，点 Legg 看第二天的问题。',primary:'podium',secondary:'legg'},
- {year:'2013 年 12 月返程 · 2014 年 1 月公告',place:'多伦多',eyebrow:'尾声',title:'飞机赶上了火车的时刻',text:'为使考察保密，Hinton 对外说自己会坐火车回加拿大。返程飞机绕到多伦多，抵达时间恰好对得上。次年一月，Google 公布收购。',progress:'返程与公告',hint:'点行程卡看返程安排，再翻阅收购公告。',primary:'return-flight',secondary:'offer'}
+ {year:'2013 年 12 月返程 · 2014 年 1 月公告',place:'多伦多',eyebrow:'尾声',title:'飞机赶上了火车的时刻',text:'返程飞机绕经多伦多，Hinton 差不多在原定列车抵达的时间下机，保住了这趟伦敦考察的秘密。2014 年 1 月，Google 公布收购。开场时，Page 想把研究真正做大；到这里，DeepMind 交出了公司的独立，也坚持为技术的用途划下界线。',progress:'返程与公告',hint:'点行程卡看返程安排，再翻阅收购公告。',primary:'return-flight',secondary:'offer'}
 );
 Object.assign(objectInfo,{
  handwriting:['Graves 的手写演示','考察团看完打砖块后，Alex Graves 展示了生成手写文字的系统。你可以写两个样本，再把合成的一笔送回墙上的演示板。这里用笔迹插值演示生成的概念。','第六章 · 罗素广场'],

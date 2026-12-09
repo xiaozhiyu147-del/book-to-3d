@@ -69,3 +69,10 @@ body,html{background:#ece3cf}.masthead,.story-footer{border-color:#b5a58b}
 #passage-reading p{margin:0;line-height:1.65}
 
 @media(max-width:780px){.stage.presenting{height:clamp(305px,82vw,400px)}}
+
+.contract-clauses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;list-style:none;padding:0;margin:12px 0}
+.contract-clauses li{border-left:2px solid #947853;padding:7px 10px;background:#eaddc4}
+.contract-clauses p{margin:5px 0 0;color:#46382a}
+.contract-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:580px){.contract-clauses{grid-template-columns:1fr}}
+.story:has(#object-card:not([hidden]) .contract-clauses) :is(#activity-slot,#next){display:none}
