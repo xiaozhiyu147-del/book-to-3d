@@ -1,7 +1,8 @@
+import {dressRoom} from './interiors.js';
 import {openHandwriting} from './activities.js';
-import {finishTable,upholster} from './surfaces.js';
+import {upholster} from './surfaces.js';
 import * as T from '../vendor/three.module.js';
-import {buildFigure} from './figures.js?v=original-hair-1';
+import {buildFigure} from './figures.js?v=cast-2';
 import {paperLeaf,readPaper,exchanges,passages,acquisitionTerms} from './archive.js?v=ambition-terms-1';
 
 const $=s=>document.querySelector(s), canvas=$('#world'), stage=$('#stage');
@@ -43,7 +44,21 @@ let liftDoors=[],entered=false,game=null,gameTexture=null,gameCanvas=null,gameCt
 let chess=null,chessSquares=[],chessSelection=null,cardReturn=null;
 const mats={};
 function mat(color,roughness=.72,metalness=0){const key=`${color}|${roughness}|${metalness}`;return mats[key]||(mats[key]=new T.MeshStandardMaterial({color,roughness,metalness}))}
-function clearRoom(){if(!room)return;const shared=new Set(Object.values(mats));room.traverse(o=>{o.geometry?.dispose();if(o.material&&!shared.has(o.material)){o.material.map?.dispose();o.material.dispose()}});for(const m of shared)if(m.map){m.map.dispose();m.map=null}room.removeFromParent()}
+function clearRoom(){
+ if(!room)return;
+ const shared=new Set(Object.values(mats)),maps=new Set();
+ room.traverse(o=>{
+   if(o.isInstancedMesh)o.dispose();
+   o.geometry?.dispose();
+   if(o.material&&!shared.has(o.material)){
+     if(o.material.map)maps.add(o.material.map);
+     o.material.dispose();
+   }
+ });
+ for(const m of shared)if(m.map){maps.add(m.map);m.map=null}
+ for(const map of maps)map.dispose();
+ room.removeFromParent();
+}
 function mesh(geo,color,pos,opts={}){const m=new T.Mesh(geo,mat(color,opts.roughness??.72,opts.metalness??0));m.position.set(...pos);m.castShadow=opts.shadow!==false;m.receiveShadow=true;m.name=opts.name||'';if(opts.pick){m.userData.object=opts.pick;rayTargets.push(m)}if(opts.userData)Object.assign(m.userData,opts.userData);(opts.parent||room).add(m);return m}
 function box(name,p,s,color,opts={}){return mesh(new T.BoxGeometry(...s),color,p,{...opts,name})}
 function bevelBox(name,position,[width,height,depth],color,opts={}){
@@ -57,28 +72,20 @@ function bevelBox(name,position,[width,height,depth],color,opts={}){
 function sphere(name,p,s,color,opts={}){const m=mesh(new T.SphereGeometry(1,28,20),color,p,{...opts,name});m.scale.set(...s);return m}
 function cyl(name,p,rt,rb,h,color,opts={}){return mesh(new T.CylinderGeometry(rt,rb,h,28),color,p,{...opts,name})}
 function line(name,a,b,color,r=.018){const d=new T.Vector3(...b).sub(new T.Vector3(...a)),m=mesh(new T.CylinderGeometry(r,r,d.length(),8),color,new T.Vector3(...a).add(new T.Vector3(...b)).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());m.name=name;return m}
-function woodTexture(){const c=document.createElement('canvas');c.width=512;c.height=512;const g=c.getContext('2d');g.fillStyle='#72563c';g.fillRect(0,0,512,512);for(let i=0;i<90;i++){g.strokeStyle=['#d3ae7725','#34271d30','#ad87543a'][i%3];g.lineWidth=(i%4)+1;g.beginPath();const y=i*6;g.moveTo(0,y);g.bezierCurveTo(130,y-10,350,y+14,512,y-4);g.stroke()}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;t.repeat.set(2,1);return t}
+
 function labelSprite(text,opts={}){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle=opts.bg||'#202321e8';x.fillRect(0,0,512,128);x.strokeStyle='#c4a16b';x.globalAlpha=.8;x.strokeRect(1,1,510,126);x.globalAlpha=1;x.fillStyle='#efe8d9';x.font='36px Georgia, serif';x.textAlign='center';x.fillText(text,256,80,488);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set((opts.width||2.3)*.74,.29,1);s.position.set(...(opts.pos||[0,2.25,0]));(opts.parent||room).add(s);return s}
 function pickedMesh(m,id){m.userData.object=id;rayTargets.push(m);return m}
-function addLamp(p,color='#e7c58d',power=28){const lamp=mesh(new T.SphereGeometry(.09,14,10),color,p,{roughness:.25,emissive:color,shadow:false});lamp.material.emissiveIntensity=.22;const light=new T.PointLight(color,power,8,2);light.position.set(...p);room.add(light);return lamp}
-function baseRoom({width=14,depth=11,height=5,wall=palette.plaster,floor=palette.floor,window=false}={}){
+function addLamp(p,color='#e7c58d',power=28){const light=new T.PointLight(color,power,8,2);light.position.set(...p);room.add(light);}
+function baseRoom({width=14,depth=11,height=5,wall=palette.plaster,floor=palette.floor}={}){
  room=new T.Group();world.add(room);rayTargets=[];characters.clear();focusActor=null;liftDoors=[];entered=false;blackboard=null;chalk=null;game=null;brickMeshes=[];paddleMesh=null;ballMesh=null;gameMesh=null;gameCanvas=null;chess=null;chessSquares=[];chessSelection=null;
  const w=width,d=depth,h=height;
- const floorMesh=box('floor',[0,-.14,0],[w,.28,d],floor);floorMesh.material.map=woodTexture();floorMesh.material.map.needsUpdate=true;floorMesh.material.color.set('#b4a18a');
- box('back wall',[0,h/2,-d/2],[w,h,.2],wall);box('wall return',[-w/2,h/2,-d/2+.8],[.16,h,1.6],wall);
- for(let i=-3;i<=3;i++)box('wall moulding',[i*1.7,1.36,-d/2+.12],[.035,2.4,.035],palette.woodLight);
- box('wainscot rail',[0,2.65,-d/2+.12],[w,.08,.08],palette.wood);
- if(window){
-   for(let i=-1;i<=1;i++){
-    const x=i*2.4;box('window recess',[x,3.1,-d/2+.1],[2.08,2.1,.12],'#303838');box('window glass',[x,3.1,-d/2+.18],[1.86,1.86,.035],'#72817d',{roughness:.28});
-    box('window mullion vertical',[x,3.1,-d/2+.14],[.035,1.9,.08],palette.metal);box('window mullion cross',[x,3.1,-d/2+.14],[1.9,.035,.08],palette.metal);
-   }
- }
- const ceiling=new T.Mesh(new T.PlaneGeometry(w-1,d-1),new T.MeshStandardMaterial({color:'#c3bcae',roughness:.9,side:T.DoubleSide}));ceiling.rotation.x=Math.PI/2;ceiling.position.y=h-.17;ceiling.geometry.dispose();ceiling.material.dispose();
+ box('floor',[0,-.14,0],[w,.28,d],floor);
+ box('back wall',[0,h/2,-d/2],[w,h,.2],wall);
+
  for(let i=-1;i<=1;i++){box('ceiling light',[i*3.1,h-.26,-.6],[2.1,.035,.46],'#c9c5b7',{roughness:.32});const l=new T.PointLight('#f2dfc0',13,11);l.position.set(i*3.1,h-.45,-.6);room.add(l)}
  const rug=box('rug',[0,.025,1.35],[Math.min(w-3,8),.035,Math.min(d-3,5)],'#4a514c');rug.material.roughness=.95;
 }
-function table(p,size,color=palette.wood){const top=box('table top',[p[0],p[1]+.82,p[2]],size,color);finishTable(top);for(const dx of [-1,1])for(const dz of [-1,1]){const leg=box('turned table leg',[p[0]+dx*(size[0]*.42),p[1]+.39,p[2]+dz*(size[2]*.4)],[.15,.82,.15],palette.woodLight);cyl('foot ferrule',[leg.position.x,.08,leg.position.z],.09,.09,.08,palette.brass)}}
+function table(p,size,color=palette.wood){box('table top',[p[0],p[1]+.82,p[2]],size,color);for(const dx of [-1,1])for(const dz of [-1,1]){const leg=box('turned table leg',[p[0]+dx*(size[0]*.42),p[1]+.39,p[2]+dz*(size[2]*.4)],[.15,.82,.15],palette.woodLight);cyl('foot ferrule',[leg.position.x,.08,leg.position.z],.09,.09,.08,palette.brass)}}
 function chair(p,color='#515957'){
  const frame='#343938',wood='#9c754a';
  const g=new T.Group();g.position.set(...p);room.add(g);
@@ -259,14 +266,14 @@ function converse(id){
  showLine();
 }
 function strategyScene(){
- baseRoom({width:15,depth:12,height:5.4,wall:'#bbab8c',floor:'#424a48',window:true});
+ baseRoom({width:15,depth:12,height:5.4,wall:'#bbab8c',floor:'#424a48'});
  // A neutral, deliberately non-specific strategy room: the book does not identify the island or exact room.
- const top=box('boardroom table',[0,.88,-.05],[7.2,.2,3.4],'#59483b',{pick:'strategy'});top.material.map=woodTexture();top.material.map.needsUpdate=true;
+ box('boardroom table',[0,.88,-.05],[7.2,.2,3.4],'#59483b',{pick:'strategy'});
  for(const x of [-3,3])for(const z of [-1.3,1.3])box('table pedestal',[x,.42,z],[.2,.78,.2],palette.metal);
  for(const x of [-2.6,-.9,.9,2.6]){chair([x,0,2.1],'#4c5452').rotation.y=Math.PI;chair([x,0,-2.05],'#4c5452')}
  for(const x of [-2.25,-.75,.75,2.25]){const f=addDocument('strategy',x===-2.25?'DEEP LEARNING':'RESEARCH PORTFOLIO',[x,.995,-.08],[.68,.035,.96]);f.rotation.y=(x%1)*.12}
  box('slide projection screen',[0,3.25,-5.75],[5.5,2.8,.1],'#d6d1c5');box('slide inner field',[0,3.25,-5.66],[5.05,2.35,.025],'#b9b7ac');
- for(let i=0;i<8;i++){const h=.45+((i*37)%11)*.13;box('projection chart bar',[-1.7+i*.48,2.5+h/2,-5.62],[.28,h,.025],['#596964','#a17a52','#6f7b70'][i%3])}
+
  for(const x of [-3.5,3.5])addLamp([x,4.72,-.5],'#e2c594',23);
  person('A. EUSTACE','eustace',[2.13,0,2.88],{jacket:'#47514f',tie:'#aa8e64'});person('L. PAGE','page',[-2.1,0,2.87],{jacket:'#565a56',tie:'#9b7650'});
  characters.get('eustace').group.rotation.y=-.38;characters.get('page').group.rotation.y=.42;
@@ -274,20 +281,18 @@ function strategyScene(){
 }
 function artifact(name,p,color,scale=1){const g=new T.Group();g.position.set(...p);g.scale.setScalar(scale);room.add(g);cyl('artifact plinth',[0,.18,0],.62,.72,.28,palette.wood);cyl('artifact brass foot',[0,.34,0],.49,.49,.05,palette.brass);sphere(name,[0,.8,0],[.5,.42,.38],color);return g}
 function bridgeScene(){
- baseRoom({width:14,depth:11,height:5.2,wall:'#bbb6a4',floor:'#3c4140',window:true});
+ baseRoom({width:14,depth:11,height:5.2,wall:'#bbb6a4',floor:'#3c4140'});
  // Long work table links game design models and neuroscience notes; it is a thematic reconstruction.
  table([0,0,-.1],[7.7,.18,2.55]);
- for(const x of [-3.1,3.1]){cyl('display plinth',[x,1.12,-.12],.72,.84,.24,palette.brass);}
+
  // A playable park model is represented as a paper planning model, without branded imagery.
- const park=box('amusement park model',[ -2.35,1.27,-.1],[1.8,.2,1.28],'#6b7b6c',{pick:'bridge'});
- for(let i=0;i<4;i++){const x=-2.9+i*.36;const wheel=mesh(new T.TorusGeometry(.19,.035,8,28),palette.rust,[x,1.68,-.1],{pick:'bridge'});wheel.rotation.y=Math.PI/2;line('park ride support',[x,1.35,-.1],[x,1.58,-.1],palette.brass,.018)}
- const roller=mesh(new T.TorusGeometry(.5,.028,7,60,Math.PI*1.42),palette.paper,[-2.35,1.83,-.1],{pick:'bridge'});roller.rotation.set(Math.PI/2,0,0);line('track support',[-2.3,1.3,-.1],[-2.3,1.75,-.1],palette.metal,.02);
+ box('amusement park model',[ -2.35,1.27,-.1],[1.8,.2,1.28],'#6b7b6c',{pick:'bridge'});
  // Abstract neural network sculpture is an explicitly labeled concept model, not an anatomical brain.
  const nodes=[];for(let i=0;i<19;i++){const a=i*2.399,r=.22+(i%5)*.105,y=1.45+Math.sin(i*1.8)*.48;const pos=[2.2+Math.cos(a)*r,y,-.05+Math.sin(a)*r];nodes.push(pos);sphere('network node',pos,[.055,.055,.055],i%4===0?palette.brass:'#c7c2b2',{pick:'notes'})}
  for(let i=0;i<nodes.length;i++)for(const j of [i+1,i+4])if(j<nodes.length&&Math.random()>.35)line('network connection',nodes[i],nodes[j],'#959a91',.009);
  addDocument('notes','RESEARCH NOTES',[0,1.03,-.1],[1.1,.035,.9]);addDocument('bridge','AGI · BUSINESS PLAN',[0,1.03,.92],[1.05,.035,.82]);
  box('timeline frame',[0,3.2,-5.3],[7.1,1.4,.12],'#353d3b');
- const years=[['1998','Pentamind'],['2005','公司构想'],['2007','研究突破'],['2010','DeepMind']];years.forEach((v,i)=>{const x=-2.65+i*1.78; sphere('timeline pin',[x,3.32,-5.19],[.07,.07,.07],palette.brass);box('timeline stem',[x,3.03,-5.19],[.014,.55,.018],'#b4aa91');const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d');q.fillStyle='#202524';q.fillRect(0,0,512,128);q.fillStyle='#d6b57c';q.font='22px monospace';q.fillText(v[0],18,43);q.fillStyle='#e1ded5';q.font='25px Georgia';q.fillText(v[1],18,92);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const sp=new T.Sprite(new T.SpriteMaterial({map:t,depthWrite:false}));sp.position.set(x,2.62,-5.17);sp.scale.set(1.4,.36,1);room.add(sp)});
+ const years=[['1998','Pentamind'],['2005','公司构想'],['2007','研究突破'],['2010','DeepMind']];years.forEach((v,i)=>{const x=-2.65+i*1.78; sphere('timeline pin',[x,3.32,-5.19],[.07,.07,.07],palette.brass);box('timeline stem',[x,3.03,-5.19],[.014,.55,.018],'#b4aa91');const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d');q.fillStyle='#202524';q.fillRect(0,0,512,128);q.fillStyle='#d6b57c';q.font='bold 40px monospace';q.fillText(v[0],18,43);q.fillStyle='#e1ded5';q.font='36px Georgia';q.fillText(v[1],18,92);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const plaque=new T.Mesh(new T.PlaneGeometry(1.61,.47),new T.MeshBasicMaterial({map:t,toneMapped:false}));plaque.position.set(x,2.858,-5.134);room.add(plaque)});
  person('D. HASSABIS','hassabis',[-2,0,2.2],{jacket:'#4c5552',hair:'#494742'});person('S. LEGG','legg',[2,0,2.2],{jacket:'#505a59',hair:'#6b655a'});person('D. SILVER','silver',[-4.56,0,1.32],{jacket:'#525e5b'});person('M. SULEYMAN','suleyman',[4.56,0,1.32],{jacket:'#555a55'});
  camera.position.set(2.3,3.6,8.4);camera.lookAt(0,1.6,-.3);homeShot={p:camera.position.clone(),look:new T.Vector3(0,1.6,-.3)};
 }
@@ -353,7 +358,7 @@ function faceBoard(){
  setShot([center.x,center.y,center.z+distance],center.toArray());
 }
 function breakoutScene(){
- baseRoom({width:15,depth:11,height:5.2,wall:'#707875',floor:'#363d3c',window:true});table([0,0,1.0],[8.4,.18,2.4]);
+ baseRoom({width:15,depth:11,height:5.2,wall:'#707875',floor:'#363d3c'});table([0,0,1.0],[8.4,.18,2.4]);
  box('monitor pedestal',[0,1.42,-1.2],[6.6,.3,.56],'#343a38');bevelBox('monitor frame',[0,3.04,-2.65],[6.7,3.55,.46],'#414846',{pick:'breakout',roughness:.55});bevelBox('monitor inner bezel',[0,3.04,-2.424],[6.36,3.2,.06],'#242925');
  gameCanvas=document.createElement('canvas');gameCanvas.width=1200;gameCanvas.height=600;gameCtx=gameCanvas.getContext('2d');gameTexture=new T.CanvasTexture(gameCanvas);gameTexture.colorSpace=T.SRGBColorSpace;gameTexture.anisotropy=8;gameMesh=mesh(new T.PlaneGeometry(6.12,3.05),palette.ink,[0,3.04,-2.385],{shadow:false,pick:'breakout'});gameMesh.material=new T.MeshBasicMaterial({map:gameTexture});
  bevelBox('monitor lower bezel',[0,1.4,-2.43],[6.8,.19,.25],palette.metal);
@@ -367,7 +372,7 @@ function breakoutScene(){
  drawGameTexture();updateChalk();camera.position.set(.65,3.85,10.8);camera.lookAt(.3,2,-.45);homeShot={p:camera.position.clone(),look:new T.Vector3(.3,2,-.45)};
 }
 function officeScene(){
- baseRoom({width:15,depth:12,height:5.2,wall:'#7c817a',floor:'#454a48',window:true});
+ baseRoom({width:15,depth:12,height:5.2,wall:'#7c817a',floor:'#454a48'});
  // Elevator doors sit in the near wall; the room behind is the visit described in the chapter.
  box('elevator surround',[-4.4,2.15,-5.3],[2.9,4.3,.38],'#373e3c');box('elevator interior',[-4.4,2.1,-5.05],[2.45,3.8,.12],'#777a73');
  const left=box('left elevator door',[-5.02,2.08,-4.92],[1.18,3.58,.12],'#a29f94',{pick:'lift'}),right=box('right elevator door',[-3.79,2.08,-4.92],[1.18,3.58,.12],'#b0ab9d',{pick:'lift'});liftDoors=[left,right];
@@ -405,7 +410,7 @@ function setupRenderer(){
  resize();new ResizeObserver(resize).observe(stage);drawScene(0);renderer.setAnimationLoop(frame);$('#loading').classList.add('loaded');
 }
 function resize(){if(!renderer)return;const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=Math.max(.5,r.width/r.height);camera.updateProjectionMatrix();if(presentation){presentation.file.position.copy(presentation.origin);presentation.ready=false;continuePassage.disabled=true;approachPaper(exitPaper,.22)}else if(reading)approachPaper(reading);else if(detailOpen&&cardReturn==='blackboard')faceBoard()}
-function drawScene(index){sceneIndex=index;agreementOpened=false;resetInsert();paperCopies.clear();straps=[];handwritingSheet=null;clearRoom();characters.clear();focusActor=null;detailOpen=false;shotTarget=null;homeShot=null;document.body.dataset.scene=String(index);const build=[strategyScene,bridgeScene,chessScene,breakoutScene,officeScene,outboundScene,summitScene,returnScene][index];build();placePassage();$('#activity-slot').innerHTML=index===5?'<button class="activity-launch" data-inspect="harness">试扣机舱固定带 ↗</button>':index===3?'<button class="activity-launch" data-inspect="blackboard">在黑板上写字 ↗</button>':index===4?'<button class="activity-launch" data-inspect="blackboard">在黑板上写字 ↗</button> <button class="activity-launch" data-inspect="handwriting">试用 Graves 的手写演示板 ↗</button>':'';if(homeShot){camera.position.copy(homeShot.p);camera.lookAt(homeShot.look)}const leads=[['eustace','page'],['hassabis','legg'],['hassabis','thiel'],['mnih'],['hassabis','hinton'],['hinton','eustace'],['legg'],['hinton']][index];characters.forEach((c,id)=>{if(c.badge)c.badge.visible=leads.includes(id)});updateText();document.querySelectorAll('.nav-item').forEach((b,i)=>b.classList.toggle('active',Number(b.dataset.scene)===index));$('#object-card').hidden=true;$('#caption').hidden=false;$('.hs-a').dataset.object=scenes[index].primary;$('.hs-b').dataset.object=scenes[index].secondary;$('.hs-a').hidden=false;$('.hs-b').hidden=false;$('#interaction-hint').innerHTML=`<span class="hint-dot"></span><span>${scenes[index].hint}</span><kbd>ESC</kbd>`;}
+function drawScene(index){sceneIndex=index;agreementOpened=false;resetInsert();paperCopies.clear();straps=[];handwritingSheet=null;clearRoom();characters.clear();focusActor=null;detailOpen=false;shotTarget=null;homeShot=null;document.body.dataset.scene=String(index);const build=[strategyScene,bridgeScene,chessScene,breakoutScene,officeScene,outboundScene,summitScene,returnScene][index];build();placePassage();dressRoom(index,room,{box,bevelBox,cyl,sphere,line,pickedMesh});$('#activity-slot').innerHTML=index===5?'<button class="activity-launch" data-inspect="harness">试扣机舱固定带 ↗</button>':index===3?'<button class="activity-launch" data-inspect="blackboard">在黑板上写字 ↗</button>':index===4?'<button class="activity-launch" data-inspect="blackboard">在黑板上写字 ↗</button> <button class="activity-launch" data-inspect="handwriting">试用 Graves 的手写演示板 ↗</button>':'';if(homeShot){camera.position.copy(homeShot.p);camera.lookAt(homeShot.look)}const leads=[['eustace','page'],['hassabis','legg'],['hassabis','thiel'],['mnih'],['hassabis','hinton'],['hinton','eustace'],['legg'],['hinton']][index];characters.forEach((c,id)=>{if(c.badge)c.badge.visible=leads.includes(id)});updateText();document.querySelectorAll('.nav-item').forEach((b,i)=>b.classList.toggle('active',Number(b.dataset.scene)===index));$('#object-card').hidden=true;$('#caption').hidden=false;$('.hs-a').dataset.object=scenes[index].primary;$('.hs-b').dataset.object=scenes[index].secondary;$('.hs-a').hidden=false;$('.hs-b').hidden=false;$('#interaction-hint').innerHTML=`<span class="hint-dot"></span><span>${scenes[index].hint}</span><kbd>ESC</kbd>`;}
 function updateText(){const s=scenes[sceneIndex],number=route.indexOf(sceneIndex)+1;$('#scene-num').textContent=`0${number} / 08`;$('#scene-year').textContent=s.year;$('#scene-coordinate').textContent=s.place;$('#eyebrow').textContent=s.eyebrow;$('#title').textContent=s.title;$('#narrative').textContent=s.text;$('#progress-label').textContent=String(number).padStart(2,'0')+' — '+s.progress.split(' — ').pop();$('#progress-fill').style.width=`${number*100/route.length}%`;$('#rail-progress').style.height=`${number*100/route.length}%`;$('#attribution').textContent='依据第六章叙述改编 · 场景装饰为体验重建';$('#prev').disabled=sceneIndex===0;updateNextLabel();}
 function renderAction(id){
  if(id==='harness')return '<div class="card-actions">'+straps.map((s,i)=>'<button class="action-button" data-strap="'+i+'" '+(s.tight.visible?'disabled':'')+'>'+(s.tight.visible?['左侧已扣好','右侧已扣好']:['扣上左侧固定带','扣上右侧固定带'])[i]+'</button>').join('')+'<p role="status">'+(straps.every(s=>s.tight.visible)?'两条带子都已绷紧。Hinton 可以躺着随考察团去伦敦。':'点机舱内壁的金属环，观察对应的黑色固定带。')+'</p><button class="action-button" id="unhook">松开重试</button></div>';
@@ -523,8 +528,7 @@ function alignMarkers(){
 }
 
 function frame(){if(!renderer)return;animateCamera();const dt=Math.min(clock.getDelta(),.05);
- if(sceneIndex===3)gameTick(dt);if(chalk)paintChalk(dt);if(sceneIndex===4&&entered&&liftDoors.length){liftDoors[0].position.x=Math.max(-6.14,liftDoors[0].position.x-dt*1.15);liftDoors[1].position.x=Math.min(-2.67,liftDoors[1].position.x+dt*1.15)}animateCharacters(dt);renderer.render(world,camera);alignMarkers()}
-
+ if(sceneIndex===3)gameTick(dt);if(chalk)paintChalk(dt);if(sceneIndex===4&&entered&&liftDoors.length){liftDoors[0].position.x=Math.max(-6.14,liftDoors[0].position.x-dt*1.15);liftDoors[1].position.x=Math.min(-2.67,liftDoors[1].position.x+dt*1.15)}animateCharacters(dt);room.userData.cutaway(camera.position);renderer.render(world,camera);alignMarkers()}
 
 let chalkPointer=null,lastChalk=null;
 function inkPoint(e){
@@ -592,7 +596,7 @@ async function go(n){
   await fadeScreen(curtain,0,1,reducedMotion.matches?180:950);
   // Allow the opaque frame to be painted before rebuilding the scene.
   await nextPaint();await nextPaint();
-  drawScene(n);world.updateMatrixWorld(true);renderer.render(world,camera);
+  drawScene(n);world.updateMatrixWorld(true);room.userData.cutaway(camera.position);renderer.render(world,camera);
   await new Promise(resolve=>setTimeout(resolve,reducedMotion.matches?80:260));
   await fadeScreen(curtain,1,0,reducedMotion.matches?220:1150);
  }finally{
@@ -665,7 +669,7 @@ function fasten(index){
 function cabin(returning){
  baseRoom({width:10,depth:6,height:3.2,wall:'#c3b49e',floor:'#675546'});
  for(const part of [...room.children]){
-   if(['ceiling light','wall moulding','wainscot rail','wall return'].includes(part.name))part.visible=false;
+   if(part.name==='ceiling light')part.visible=false;
  }
  for(let i=-2;i<=2;i++){
    const x=i*1.75;
@@ -674,9 +678,7 @@ function cabin(returning){
    gasket.scale.set(.46,.64,.26);
    const rim=mesh(new T.TorusGeometry(1,.055,8,48),'#c6b28e',[x,2.13,-2.78],{metalness:.24,roughness:.49});
    rim.scale.set(.57,.765,.34);
-   sphere('sky outside',[x,2.13,-2.765],[.45,.635,.07],returning?'#96938a':'#7999aa',{roughness:.28});
-   const skyHighlight=sphere('pane reflection',[x-.14,2.31,-2.697],[.024,.24,.006],returning?'#aca593':'#9bb4bd',{roughness:.31,shadow:false});
-   skyHighlight.rotation.z=-.38;
+
  }
  for(const x of [-2.05,.45]){
   box('seat pedestal',[x,.125,-1.12],[.32,.25,.74],'#655d52');
@@ -711,7 +713,6 @@ function summitScene(){
  box('lectern',[0,1,-1.8],[.9,1.5,.65],'#7e5a3b',{pick:'podium'});
  box('angled reading shelf',[0,1.8,-1.8],[1.15,.11,.86],'#bb9665',{pick:'podium'}).rotation.x=.18;
  box('projection',[0,3,-4.29],[5.3,2.1,.12],'#d3c6a9',{pick:'podium'});
- labelSprite('MEASURING MACHINE INTELLIGENCE',{pos:[0,3,-4.16],width:4.4});
  for(const x of [-3,-1.5,1.5,3])chair([x,0,1.45]).rotation.y=Math.PI;
  person('S. LEGG','legg',[1.05,.32,-2],{jacket:'#586e68'});
  camera.position.set(-1.8,2.8,6.7);homeShot={p:camera.position.clone(),look:new T.Vector3(0,1.8,-2)};
